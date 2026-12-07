@@ -5,10 +5,10 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[spanish,es-noshorthands,es-tabla,es-nodecimaldot]{babel}
+\usepackage{amsmath,amsthm}
 \usepackage{newtxtext,newtxmath}
 \usepackage[margin=2.54cm]{geometry}
 \usepackage{setspace}
-\usepackage{amsmath,amsthm}
 \usepackage{booktabs,tabularx,array}
 \usepackage{float}
 \usepackage[labelfont=it,labelsep=period,justification=raggedright,singlelinecheck=false]{caption}
@@ -71,16 +71,16 @@
 Ingeniería de Sistemas y Computación\par
 Análisis y Diseño de Algoritmos\par
 \vspace{4cm}
-{\bfseries Manual técnico de la solución base}\par
+{\bfseries Manual técnico}\par
 Proyecto Oráculo (ADAG1), Grupo G01\par
-Primera entrega\par
+Primera entrega, actualizado con la segunda entrega\par
 \vspace{4cm}
 Autores:\par
 Andrés Santiago Restrepo Duque\par
 Keyla Daniela Cartagena Díaz\par
 \vfill
 Manizales\par
-Noviembre 6 de 2026\par
+Diciembre 7 de 2026\par
 \end{titlepage}
 
 \renewcommand{\contentsname}{\centering Contenido}
@@ -96,7 +96,7 @@ Este manual describe la construcción y el funcionamiento de la solución base d
 \subsection{Alcance de la solución base}
 La solución base resuelve el problema de seleccionar una configuración de prompt, es decir, un índice para cada una de las cinco ranuras del catálogo (rol, estrategia, formato, estilo y cierre) junto con una temperatura de generación, que maximice la precisión del oráculo sobre las 100 instancias de búsqueda. La precisión de una configuración es la fracción de instancias en las que la respuesta del modelo cumple todas sus restricciones verificables.
 
-El método implementado es un ascenso por coordenadas con reinicios, al que se añade una regla de poda que utiliza las trazas de fallos del oráculo para descartar opciones. La solución entrega la mejor configuración observada durante la búsqueda; no se afirma que sea un óptimo global. Las estrategias de reparto de presupuesto del enunciado general, la exploración de temperaturas distintas de 0.0 y la validación experimental del crecimiento de $T(n)$ quedan fuera de esta versión y se listan en la sección~\ref{sec:pendiente}.
+El método implementado es un ascenso por coordenadas con reinicios, al que se añade una regla de poda que utiliza las trazas de fallos del oráculo para descartar opciones. La solución entrega la mejor configuración observada durante la búsqueda; no se afirma que sea un óptimo global. Las estrategias de reparto de presupuesto, la exploración de las temperaturas 0.3 y 0.7 y la medición del crecimiento de $T(n)$ se agregaron en la segunda entrega y se documentan en la sección~\ref{sec:entrega2}.
 
 \subsection{Convenciones}
 Los nombres de archivos, funciones y variables se escriben tal como aparecen en el código. Las rutas de la forma /content/\dots{} corresponden al sistema de archivos de Google Colab. Las cantidades en cursiva se definen en la sección~\ref{sec:notacion} y $|X|$ denota la cardinalidad del conjunto $X$.
@@ -177,8 +177,10 @@ La figura~\ref{fig:arbol} muestra la organización de carpetas. Los archivos ora
 .3 prueba\_busqueda\_simulada.py\DTcomment{prueba con oráculo sintético}.
 .3 comparar\_poda\_sintetica.py\DTcomment{búsqueda con y sin poda}.
 .3 grafica\_ahorro\_poda.py\DTcomment{genera ahorro\_poda.png}.
+.2 entrega2/\DTcomment{segunda entrega (sección~\ref{sec:entrega2})}.
 .2 docs/.
 .3 informe\_primera\_entrega.docx\DTcomment{informe académico}.
+.3 informe\_segunda\_entrega.docx, .pdf\DTcomment{informe de la segunda entrega}.
 .3 manual\_tecnico.tex, manual\_tecnico.pdf\DTcomment{este manual}.
 .2 entrega.json\DTcomment{configuración entregada}.
 .2 oraculo.py, ayudas.py, datos\_visibles.json\DTcomment{archivos del curso}.
@@ -628,7 +630,138 @@ La configuración de entrega.json debe coincidir con la mejor configuración del
 
 La ejecución entregada debe reproducir estos valores: configuración rol~=~1, estrategia~=~2, formato~=~3, estilo~=~5, cierre~=~1 y temperatura~0.0; precisión de búsqueda 18.00\,\% (18 de 100); precisión de validación 12.64\,\% (11 de 87); 140 configuraciones evaluadas y 20 opciones podadas. El notebook de evaluación, sin datos\_prueba.json, debe obtener la misma precisión de validación.
 
-% ---------------------------------------------------------------- 9
+% ---------------------------------------------------------------- 9 (segunda entrega)
+\section{Módulos de la segunda entrega}\label{sec:entrega2}
+
+Esta sección documenta solo lo nuevo de la segunda entrega: los módulos de la carpeta entrega2/, sus formatos de entrada y salida y la forma de ejecutar los casos de control. La solución base de las secciones anteriores no cambia y sigue ejecutándose igual. El desarrollo de cada algoritmo, la deducción de $T(n)$, las garantías y los resultados están en el informe de la segunda entrega (docs/informe\_segunda\_entrega.pdf).
+
+\subsection{Entorno}
+Los scripts de entrega2/ no necesitan GPU ni el modelo. Leen las respuestas reales de Qwen/Qwen3-1.7B guardadas en resultados/cache\_oraculo.json.gz (temperatura 0.0, semilla 1), que se generaron con GPU T4 en la primera entrega. Basta Python 3.10 o superior con la biblioteca estándar; las gráficas necesitan matplotlib, y sin ella los scripts guardan las tablas y omiten la figura. Todos se ejecutan desde la raíz del repositorio.
+
+El cuaderno entrega2/sustentacion\_colab.ipynb, enlazado con el botón \emph{Open in Colab} del README, clona el repositorio en Colab y ejecuta en orden todas las pruebas, casos de control y mediciones, con sus gráficas. Con la CPU de Colab tarda unos 2 minutos. Solo el cuaderno entrega2/colab\_ampliar\_cache.ipynb, que genera respuestas reales para configuraciones nuevas, necesita GPU T4.
+
+\subsection{Estructura de entrega2/}
+
+\begin{figure}[H]
+\begin{singlespace}\small
+\dirtree{%
+.1 entrega2/.
+.2 bandidos/\DTcomment{reparto uniforme, UCB1, eliminación sucesiva}.
+.3 espacio.py\DTcomment{índice de brazo $\leftrightarrow$ configuración}.
+.3 oraculos.py\DTcomment{oráculo de caché real (150 configuraciones)}.
+.3 contador.py, comun.py\DTcomment{contador de consultas, traza, resultado}.
+.3 reparto\_uniforme.py, ucb1.py, eliminacion\_sucesiva.py.
+.3 eliminacion\_mitades.py\DTcomment{regla de la guía (280 376 / 841 428)}.
+.3 oraculo\_conteo.py\DTcomment{espacio completo con 1 o 3 temperaturas}.
+.2 metaheuristica/\DTcomment{búsqueda local y recocido simulado}.
+.3 espacio\_real.py, recocido.py, cargar\_e1.py.
+.3 tabla\_construida.py, contraejemplo\_construido.py, contraejemplo.py.
+.3 control\_recocido.py, experimento\_recocido.py, medir\_tiempos\_recocido.py.
+.2 pruebas/\DTcomment{pruebas de corrección sin GPU}.
+.3 prueba\_bandidos.py, prueba\_metaheuristica.py.
+.3 prueba\_eliminacion\_guia.py.
+.2 control.py, control\_eliminacion\_guia.py\DTcomment{casos de control}.
+.2 experimento\_comparacion.py, experimento\_eliminacion.py.
+.2 medir\_tiempos.py, medir\_tiempos\_eliminacion\_guia.py.
+.2 sustentacion\_colab.ipynb, colab\_ampliar\_cache.ipynb.
+.2 evidencias/\DTcomment{resultados, trazas, tiempos y gráficas}.
+.3 metaheuristica/, eliminacion\_guia/.
+.2 README.md, RESUMEN\_TECNICO.md.
+}
+\end{singlespace}
+\caption{Estructura de la carpeta de la segunda entrega.}\label{fig:arbol2}
+\end{figure}
+
+\subsection{Responsabilidad de los módulos}
+
+\begin{table}[H]
+\caption{Módulos de la segunda entrega: bandidos y eliminación sucesiva.}
+\small\begin{tabularx}{\textwidth}{@{}p{5.4cm}L@{}}
+\toprule
+Módulo & Responsabilidad \\
+\midrule
+\nolinkurl{bandidos/espacio.py} & Convierte entre el índice de un brazo y su tupla de cinco índices, en el orden de oraculo.espacio(); el brazo 0 es (0,0,0,0,0). El desempate ``menor índice'' usa este orden. \\
+\nolinkurl{bandidos/oraculos.py} & OraculoCache: lee la caché, reconstruye la huella de cada configuración con la fórmula de oraculo.py y guarda, para cada una de las 150 configuraciones completas, una máscara de 100 bits (bit $j$ = acierta la instancia $j$). Una consulta cuesta $O(1)$. \\
+\nolinkurl{bandidos/contador.py} & Contador: sortea la instancia de cada consulta con el generador de la semilla, cuenta las consultas, impide pasar de $B$ y guarda la traza. \\
+\nolinkurl{bandidos/reparto_uniforme.py}, \nolinkurl{ucb1.py} & Reparto uniforme ($\lfloor B/K\rfloor$ por brazo y el residuo según un orden sorteado) y UCB1 por grupos de brazos con igual número de tiradas. \\
+\nolinkurl{bandidos/eliminacion_sucesiva.py} & Eliminación sucesiva con radio de Hoeffding sobre las 150 configuraciones reales (parámetros delta y escala). \\
+\nolinkurl{bandidos/eliminacion_mitades.py} & Eliminación sucesiva con la regla de la guía: $n_0 = 1$, $\min(2^r, 100)$ instancias por configuración en la ronda $r$, sobrevive la mitad; calendario() y consultas\_esperadas() dan el conteo sin consultar. \\
+\nolinkurl{bandidos/oraculo_conteo.py} & OraculoConteo: el espacio completo (32 768 o 98 304 configuraciones, con la temperatura como dígito menos significativo). Devuelve la respuesta real cuando existe y, si no, el puntaje fijo solo para contar (sección~\ref{sec:solocontar}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\caption{Módulos de la segunda entrega: metaheurística y scripts.}
+\small\begin{tabularx}{\textwidth}{@{}p{5.4cm}L@{}}
+\toprule
+Módulo & Responsabilidad \\
+\midrule
+\nolinkurl{metaheuristica/espacio_real.py} & OraculoReal: misma interfaz que Oraculo.evaluar, sobre la caché real; lanza SinRespuestaReal si se pide una configuración sin respuestas y lista los vecinos reales de una configuración. \\
+\nolinkurl{metaheuristica/recocido.py} & Recocido simulado (enfriamiento geométrico $T_k = T_0\alpha^k$) y búsqueda local restringida a vecinos reales. \\
+\nolinkurl{metaheuristica/cargar_e1.py} & Ejecuta sin modificarlas las celdas de notebooks/01\_busqueda.ipynb con el oráculo real, para reproducir la búsqueda de la primera entrega. \\
+\nolinkurl{metaheuristica/tabla_construida.py} & Valores escritos a mano del contraejemplo construido (A1, B1). \\
+\nolinkurl{control.py}, \nolinkurl{control_eliminacion_guia.py}, \nolinkurl{metaheuristica/control_recocido.py} & Scripts de control por línea de comandos: imprimen el resultado y guardan resultado y traza en evidencias/. \\
+\nolinkurl{experimento_*.py}, \nolinkurl{medir_tiempos*.py} & Comparaciones con 100 repeticiones y medición del tiempo contra $T(n)$ en al menos cinco tamaños. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Formatos de datos nuevos}
+
+\paragraph{Consulta.} Un par (configuración, instancia de búsqueda) que vale 1 si la respuesta real del modelo cumple todas las restricciones de la instancia y 0 si no. El número de consultas lo cuenta el código de la entrega, no el oráculo, así que no depende de la caché ni del tiempo.
+
+\paragraph{Resultado de un caso de control.} Archivo JSON con un bloque resumen (algoritmo, $K$, $B$, semilla, mejor configuración real, precisión media, consultas, segundos) y una lista con una entrada por repetición (configuración ganadora, precisión real en búsqueda, media empírica, tiradas, consultas, segundos).
+
+\begin{table}[H]
+\caption{Archivos de evidencia de la segunda entrega (en entrega2/evidencias/).}
+\small\begin{tabularx}{\textwidth}{@{}p{6.4cm}L@{}}
+\toprule
+Archivo & Contenido \\
+\midrule
+\nolinkurl{control_<alg>_cache_curso_B<B>_s<s>_r<r>.json} & Resultado de uniforme, ucb1 o eliminacion con presupuesto $B$, semilla $s$ y $r$ repeticiones \\
+\nolinkurl{traza_<alg>_cache_curso_B<B>_s<s>.csv} & Una fila por consulta: paso, brazo, configuración, instancia, recompensa y una columna propia del algoritmo (índice UCB o ronda) \\
+\nolinkurl{comparacion_cache_curso_*.csv}, \nolinkurl{.png} & Comparación con 100 repeticiones por presupuesto \\
+\nolinkurl{tiempos_cache_curso.csv}, \nolinkurl{.png} & Tiempo de los bandidos contra el modelo de costo (6 tamaños por serie) \\
+\nolinkurl{eliminacion_escala_cache_curso.csv}, \nolinkurl{.png} & Barrido de la escala del radio de Hoeffding \\
+\nolinkurl{metaheuristica/construido.json}, \nolinkurl{construido_traza_recocido_s1.csv} & Contraejemplo construido: tabla, pasos de la búsqueda local y traza del recocido \\
+\nolinkurl{metaheuristica/traza_recocido_*.csv} & Una fila por paso: temperatura, actual, vecino, $\Delta$, probabilidad de aceptar, decisión y mejor \\
+\nolinkurl{metaheuristica/experimento_*.csv}, \nolinkurl{.json}, \nolinkurl{.png} & Comparación recocido contra búsqueda local desde las 150 configuraciones \\
+\nolinkurl{metaheuristica/tiempos_recocido.csv}, \nolinkurl{.png} & Tiempo de recocido y búsqueda local contra $T(n)$ (series $P$ y $n$) \\
+\nolinkurl{eliminacion_guia/control_guia_T<k>_s<s>.json} & Conteo de la regla de la guía con $k$ temperaturas: consultas, calendario, consultas reales y de conteo; la configuración que queda lleva es\_resultado = false \\
+\nolinkurl{eliminacion_guia/traza_rondas_guia_T<k>_s<s>.csv} & Una fila por ronda: activas, instancias por configuración, consultas, reales, de conteo, sobrevivientes y muestra \\
+\nolinkurl{eliminacion_guia/tiempos_guia.csv}, \nolinkurl{.png} & Tiempo de la regla de la guía contra $T(N)$ (7 tamaños) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Puntaje fijo solo para contar}\label{sec:solocontar}
+Solo hay respuestas reales para 150 de las 32 768 configuraciones, todas con temperatura 0.0. Para verificar el número de consultas de la regla de la guía sobre el espacio completo, OraculoConteo devuelve un puntaje fijo de 0 en las consultas sin respuesta real. Ese valor no es una respuesta del modelo ni una estimación: solo permite recorrer las rondas y contar. Los scripts cuentan aparte las consultas reales y las de conteo, imprimen un aviso y marcan la configuración final como no resultado. Este uso está pendiente de confirmar con el monitor.
+
+\subsection{Casos de control}
+
+\begin{table}[H]
+\caption{Comandos de control de la segunda entrega y salida esperada.}\label{tab:control2}
+\small\begin{tabularx}{\textwidth}{@{}p{7.4cm}L@{}}
+\toprule
+Comando (python \dots) & Salida esperada \\
+\midrule
+\texttt{entrega2/\allowbreak{}pruebas/\allowbreak{}prueba\_\allowbreak{}bandidos.py} & 22 de 22 comprobaciones correctas \\
+\texttt{entrega2/\allowbreak{}pruebas/\allowbreak{}prueba\_\allowbreak{}metaheuristica.py} & 14 de 14 comprobaciones correctas \\
+\texttt{entrega2/\allowbreak{}pruebas/\allowbreak{}prueba\_\allowbreak{}eliminacion\_\allowbreak{}guia.py} & 13 de 13 comprobaciones correctas \\
+\texttt{entrega2/\allowbreak{}control.py -{}-algoritmo uniforme -{}-B 1500 -{}-semilla 1} & Ganadora (1, 1, 0, 0, 0), 9\,\%; 1 500 consultas \\
+\texttt{entrega2/\allowbreak{}control.py -{}-algoritmo ucb1 -{}-B 1500 -{}-semilla 1} & Ganadora (5, 2, 3, 5, 1), 11\,\%; 1 500 consultas \\
+\texttt{entrega2/\allowbreak{}metaheuristica/\allowbreak{}contraejemplo\_\allowbreak{}construido.py -{}-semilla 1} & La búsqueda local se queda en (A1, B1) con 1; el recocido llega a (A2, B2) con 2 \\
+\texttt{entrega2/\allowbreak{}metaheuristica/\allowbreak{}control\_\allowbreak{}recocido.py -{}-inicial 1,4,0,5,0 -{}-semilla 44} & Recocido: (1, 2, 3, 5, 1) con 18\,\%; búsqueda local: (1, 4, 0, 5, 0) con 16\,\% \\
+\texttt{entrega2/\allowbreak{}control\_\allowbreak{}eliminacion\_\allowbreak{}guia.py -{}-temperaturas 0.0 -{}-semilla 1} & 280 376 consultas en 15 rondas, COINCIDE \\
+\texttt{entrega2/\allowbreak{}control\_\allowbreak{}eliminacion\_\allowbreak{}guia.py -{}-temperaturas 0.0,0.3,0.7 -{}-semilla 1} & 841 428 consultas en 16 rondas, COINCIDE \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Con la misma semilla, todo lo impreso salvo los tiempos es idéntico en cualquier equipo. Los scripts de prueba terminan con código 0 si todas las comprobaciones se cumplen y con código 1 si no; control\_eliminacion\_guia.py termina con código 1 si el conteo no coincide.
+
+% ---------------------------------------------------------------- 10
 \section{Supuestos, limitaciones y trabajo pendiente}
 
 \subsection{Supuestos}
@@ -649,12 +782,8 @@ La ejecución entregada debe reproducir estos valores: configuración rol~=~1, e
 \item El notebook de evaluación busca también /content/drive/MyDrive/datos\_prueba.json, pero no monta Google Drive; esa ruta solo se usa si Drive se montó antes en la sesión. Las rutas /content/datos\_prueba.json y ORACULO\_DATOS no tienen esa restricción.
 \end{itemize}
 
-\subsection{Componentes no desarrollados}\label{sec:pendiente}
-\begin{itemize}[leftmargin=*]
-\item Estrategias de reparto del presupuesto de consultas (uniforme y adaptativo), Successive Halving y asignación por UCB1.
-\item Exploración de las temperaturas 0.3 y 0.7.
-\item Medición de tiempos con tamaños crecientes de $n$ y comparación con la función de eficiencia teórica.
-\end{itemize}
+\subsection{Componentes desarrollados en la segunda entrega}\label{sec:pendiente}
+Los componentes que la primera entrega dejó pendientes (reparto uniforme y UCB1, eliminación sucesiva, exploración de las temperaturas 0.3 y 0.7, y medición de tiempos con tamaños crecientes contra la función de eficiencia teórica) están en entrega2/ y se describen en la sección~\ref{sec:entrega2}. Para comparar precisiones con las temperaturas 0.3 y 0.7 hace falta generar sus respuestas reales con GPU mediante entrega2/colab\_ampliar\_cache.ipynb.
 
 % ---------------------------------------------------------------- referencias
 \section*{Referencias}
