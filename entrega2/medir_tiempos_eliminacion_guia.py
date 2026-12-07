@@ -20,7 +20,9 @@ T(N) = c·Q(N) por mínimos cuadrados relativos y se reporta medido / predicho.
 Las respuestas son las reales de la caché donde existen y, en el resto, el
 puntaje fijo solo para contar; aquí solo se mide el tiempo del algoritmo.
 
-Guarda entrega2/evidencias/eliminacion_guia/tiempos_guia.csv y tiempos_guia.png.
+Guarda entrega2/evidencias/eliminacion_guia/tiempos_guia.csv y tiempos_guia.png (arriba, medido
+contra predicho; abajo, la razón medido / predicho). Con --solo-grafica vuelve a dibujar la
+gráfica desde el CSV guardado, sin medir de nuevo.
 """
 
 import csv
@@ -73,6 +75,7 @@ def main():
 
 
 def graficar(datos, c, ruta):
+    """Arriba, tiempo medido (puntos) y predicho por T(N) = c·Q(N) (línea); abajo, la razón medido / predicho."""
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -80,22 +83,29 @@ def graficar(datos, c, ruta):
     except ImportError:
         print("matplotlib no está instalado: se omite la gráfica (pip install matplotlib)")
         return
-    fig, ax = plt.subplots(figsize=(6.4, 4.2), dpi=150)
+    fig, (ax, axr) = plt.subplots(2, 1, figsize=(6.4, 5.6), dpi=150, sharex=True,
+                                  gridspec_kw={"height_ratios": [3, 1.3]})
     pre = [d for d in datos if d["serie"] == "temperatura_prefijo"]
+    otro = [d for d in datos if d["serie"] != "temperatura_prefijo"]
     ax.plot([d["N"] for d in pre], [d["segundos"] * 1000 for d in pre], "o", color="#2a9d5c",
             label="medido (prefijos del espacio con 3 temperaturas)")
     ax.plot([d["N"] for d in pre], [d["predicho"] * 1000 for d in pre], "-", color="#2a9d5c", alpha=0.6,
             label=f"T(N) = c·Q(N)  (c = {c:.1e} s por consulta)")
-    otro = [d for d in datos if d["serie"] != "temperatura_prefijo"]
     ax.plot([d["N"] for d in otro], [d["segundos"] * 1000 for d in otro], "s", color="#1f6fb4",
             label="medido (espacio completo, temperatura 0.0)")
+    axr.plot([d["N"] for d in pre], [d["razon"] for d in pre], "o-", color="#2a9d5c", ms=4, lw=1)
+    axr.plot([d["N"] for d in otro], [d["razon"] for d in otro], "s", color="#1f6fb4", ms=4)
     ax.set_xscale("log")
     ax.set_yscale("log")
-    ax.set_xlabel("N (configuraciones)")
     ax.set_ylabel("Tiempo (ms, escala log)")
     ax.grid(alpha=0.3, which="both")
     ax.legend(fontsize=7)
-    ax.set_title("Eliminación sucesiva (regla de la guía): tiempo contra T(N)\n"
+    axr.axhline(1.0, color="0.4", lw=0.8, ls="--")
+    axr.set_ylim(0.8, 1.2)
+    axr.set_ylabel("medido / predicho", fontsize=8)
+    axr.set_xlabel("N (configuraciones)")
+    axr.grid(alpha=0.3, which="both")
+    ax.set_title("Eliminación sucesiva (regla de la guía): tiempo medido contra T(N) y razón\n"
                  "mediana de al menos 5 corridas · puntaje fijo solo para contar donde no hay respuesta real",
                  fontsize=8)
     fig.tight_layout()
@@ -103,5 +113,22 @@ def graficar(datos, c, ruta):
     print(f"gráfica guardada en {ruta.relative_to(AQUI.parent)}")
 
 
+def redibujar():
+    """Vuelve a dibujar la gráfica desde el CSV guardado, sin medir de nuevo."""
+    datos = []
+    for f in csv.DictReader(open(CARPETA / "tiempos_guia.csv", encoding="utf-8")):
+        d = dict(f)
+        for k in ("N", "consultas", "rondas", "corridas"):
+            d[k] = int(d[k])
+        for k in ("segundos", "predicho", "razon"):
+            d[k] = float(d[k])
+        datos.append(d)
+    c = sum(d["predicho"] for d in datos) / sum(d["consultas"] for d in datos)
+    graficar(datos, c, CARPETA / "tiempos_guia.png")
+
+
 if __name__ == "__main__":
-    main()
+    if "--solo-grafica" in sys.argv:
+        redibujar()
+    else:
+        main()

@@ -15,7 +15,9 @@ corrida y coeficientes ajustados por mínimos cuadrados relativos:
   - recocido:        T = a·P + b·E·n   (P pasos hechos en total, E configuraciones evaluadas)
   - búsqueda local:  T = a·L + b·E·n   (L opciones revisadas)
 
-Guarda entrega2/evidencias/metaheuristica/tiempos_recocido.csv y tiempos_recocido.png.
+Guarda entrega2/evidencias/metaheuristica/tiempos_recocido.csv y tiempos_recocido.png (arriba,
+medido contra predicho; abajo, la razón medido / predicho). Con --solo-grafica vuelve a
+dibujar la gráfica desde el CSV guardado, sin medir de nuevo.
 """
 
 import csv
@@ -96,6 +98,7 @@ def main():
 
 
 def graficar(datos, coef):
+    """Arriba, tiempo medido (puntos) y predicho por el modelo (líneas); abajo, la razón medido / predicho."""
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -103,20 +106,21 @@ def graficar(datos, coef):
     except ImportError:
         print("matplotlib no está instalado: se omite la gráfica (pip install matplotlib)")
         return
-    fig, (izq, der) = plt.subplots(1, 2, figsize=(10, 4.2), dpi=150)
+    fig, ((izq, der), (izqr, derr)) = plt.subplots(2, 2, figsize=(10, 6.2), dpi=150, sharex="col",
+                                                   gridspec_kw={"height_ratios": [3, 1.3]})
     sub = [d for d in datos if d["serie"] == "P"]
+    a, b = coef["recocido"]
     izq.plot([d["P"] for d in sub], [d["segundos"] * 1000 for d in sub], "o", color="#d1495b",
              label="Recocido, medido")
-    a, b = coef["recocido"]
     izq.plot([d["P"] for d in sub], [d["predicho"] * 1000 for d in sub], "-", color="#d1495b", alpha=0.6,
              label=f"a·P + b·E·n (a = {a:.1e} s, b = {b:.1e} s)")
+    izqr.plot([d["P"] for d in sub], [d["razon"] for d in sub], "o-", color="#d1495b", ms=4, lw=1)
     izq.set_xscale("log")
-    izq.set_xticks([d["P"] for d in sub])
-    izq.set_xticklabels([str(d["P"]) for d in sub])
-    izq.minorticks_off()
-    izq.set_xlabel("P (pasos del recocido; n = 100)")
+    izqr.set_xticks([d["P"] for d in sub])
+    izqr.set_xticklabels([str(d["P"]) for d in sub])
+    izqr.minorticks_off()
+    izqr.set_xlabel("P (pasos del recocido; n = 100)")
     izq.set_ylabel("Tiempo de las 150 corridas (ms)")
-    izq.grid(alpha=0.3, which="both")
     izq.legend(fontsize=7)
     for metodo, color, nombre in (("recocido", "#d1495b", "Recocido (P = 200)"),
                                   ("local", "#1f6fb4", "Búsqueda local")):
@@ -125,17 +129,45 @@ def graficar(datos, coef):
                  label=f"{nombre}, medido")
         der.plot([d["n"] for d in sub], [d["predicho"] * 1000 for d in sub], "-", color=color, alpha=0.6,
                  label=f"{nombre}, modelo")
-    der.set_xlabel("n (instancias de búsqueda)")
+        derr.plot([d["n"] for d in sub], [d["razon"] for d in sub], "o-", color=color, ms=4, lw=1)
+    derr.set_xlabel("n (instancias de búsqueda)")
     der.set_ylabel("Tiempo de las 150 corridas (ms)")
-    der.grid(alpha=0.3)
     der.legend(fontsize=7)
-    fig.suptitle("Tiempo contra T(n) · caché real de Qwen3-1.7B, 150 inicios, semilla 0 · mediana de 5",
-                 fontsize=9)
+    for ax in (izq, der):
+        ax.grid(alpha=0.3, which="both")
+    for ax in (izqr, derr):
+        ax.axhline(1.0, color="0.4", lw=0.8, ls="--")
+        ax.set_ylim(0.8, 1.2)
+        ax.set_ylabel("medido / predicho", fontsize=8)
+        ax.grid(alpha=0.3, which="both")
+    fig.suptitle("Tiempo medido contra T(n) y razón medido / predicho · caché real de Qwen3-1.7B, "
+                 "150 inicios, semilla 0 · mediana de 5", fontsize=9)
     fig.tight_layout()
     ruta = EVIDENCIAS / "tiempos_recocido.png"
     fig.savefig(ruta)
     print(f"gráfica guardada en entrega2/evidencias/metaheuristica/{ruta.name}")
 
 
+def redibujar():
+    """Vuelve a dibujar la gráfica desde el CSV guardado, sin medir de nuevo."""
+    datos = []
+    for f in csv.DictReader(open(EVIDENCIAS / "tiempos_recocido.csv", encoding="utf-8")):
+        d = dict(f)
+        for k in ("P", "n", "pasos_totales", "L", "consultas"):
+            d[k] = int(d[k]) if d[k] else ""
+        for k in ("segundos", "predicho", "razon"):
+            d[k] = float(d[k])
+        datos.append(d)
+    coef = {}
+    for metodo, primero in (("recocido", "pasos_totales"), ("local", "L")):
+        sub = [d for d in datos if d["metodo"] == metodo]
+        coef[metodo] = tuple(minimos_cuadrados([[d[primero], d["consultas"]] for d in sub],
+                                               [d["segundos"] for d in sub]))
+    graficar(datos, coef)
+
+
 if __name__ == "__main__":
-    main()
+    if "--solo-grafica" in sys.argv:
+        redibujar()
+    else:
+        main()

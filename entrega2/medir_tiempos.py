@@ -27,7 +27,9 @@ los modelos de costo, con coeficientes ajustados por mínimos cuadrados:
     otra para eliminar, y la suma de los activos de todas las rondas es B. Con
     escala 1 no elimina nada en estos tamaños, así que es el peor caso de su costo.
 
-Guarda entrega2/evidencias/tiempos_cache_curso.csv y tiempos_cache_curso.png.
+Guarda entrega2/evidencias/tiempos_cache_curso.csv y tiempos_cache_curso.png (arriba, medido contra
+predicho; abajo, la razón medido / predicho). Con --solo-grafica vuelve a dibujar la
+gráfica desde el CSV guardado, sin medir de nuevo.
 """
 
 import argparse
@@ -130,10 +132,11 @@ def main():
         for d in datos:
             w.writerow({k: (f"{v:.6g}" if isinstance(v, float) else v) for k, v in d.items()})
     print(f"tabla guardada en {ruta.relative_to(AQUI.parent)}")
-    graficar(datos, grande, carpeta / f"tiempos_{etiqueta}.png")
+    graficar(datos, grande.K, carpeta / f"tiempos_{etiqueta}.png")
 
 
-def graficar(datos, grande, ruta):
+def graficar(datos, K, ruta):
+    """Arriba, tiempo medido (puntos) y predicho por el modelo (líneas); abajo, la razón medido / predicho."""
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -141,13 +144,15 @@ def graficar(datos, grande, ruta):
     except ImportError:
         print("matplotlib no está instalado: se omite la gráfica (pip install matplotlib)")
         return
-    fig, ejes = plt.subplots(1, 2, figsize=(10, 4.2), dpi=150)
+    fig, ejes = plt.subplots(2, 2, figsize=(10, 6.2), dpi=150, sharex="col",
+                             gridspec_kw={"height_ratios": [3, 1.3]})
     colores = {"uniforme": "#1f6fb4", "ucb1": "#d1495b", "eliminacion": "#2a9d5c"}
     nombres = {"uniforme": "Reparto uniforme", "ucb1": "UCB1", "eliminacion": "Eliminación sucesiva"}
-    paneles = (("serie_B", f"B = |C|·m  (|C| = {grande.K}, m = 10 a 320)", "B"),
+    paneles = (("serie_B", f"B = |C|·m  (|C| = {K}, m = 10 a 320)", "B"),
                ("serie_C", "|C|  (m = 40, |C| = 25 a 150)", "C"))
     fuente = "caché real de Qwen3-1.7B, 100 instancias del curso"
-    for ax, (serie, xlabel, eje) in zip(ejes, paneles):
+    for col, (serie, xlabel, eje) in enumerate(paneles):
+        ax, axr = ejes[0][col], ejes[1][col]
         for alg, _ in ALGORITMOS:
             sub = [x for x in datos if x["serie"] == serie and x["algoritmo"] == alg]
             xs = [x[eje] for x in sub]
@@ -155,18 +160,48 @@ def graficar(datos, grande, ruta):
             teoria = "a·|C| + b·B + c·B·D" if alg == "ucb1" else "a·|C| + b·|C|·m"
             ax.plot(xs, [x["predicho"] for x in sub], "-", color=colores[alg], alpha=0.6,
                     label=f"{nombres[alg]}, {teoria}")
+            axr.plot(xs, [x["razon"] for x in sub], "o-", color=colores[alg], ms=4, lw=1)
         ax.set_xscale("log")
         ax.set_yscale("log")
-        ax.set_xlabel(xlabel)
         ax.set_ylabel("Tiempo (s, escala log)")
         ax.grid(alpha=0.3, which="both")
         ax.legend(fontsize=7)
-    fig.suptitle(f"Tiempo del algoritmo contra la cota teórica · {fuente} · mediana de al menos 3 corridas",
+        axr.axhline(1.0, color="0.4", lw=0.8, ls="--")
+        axr.set_ylim(0.8, 1.2)
+        axr.set_ylabel("medido / predicho", fontsize=8)
+        axr.set_xlabel(xlabel)
+        marcas = sorted({x[eje] for x in datos if x["serie"] == serie})
+        axr.set_xticks(marcas)
+        axr.set_xticklabels([f"{v:,}".replace(",", " ") for v in marcas], fontsize=7)
+        axr.minorticks_off()
+        axr.grid(alpha=0.3, which="both")
+    fig.suptitle(f"Tiempo medido contra T(n) y razón medido / predicho · {fuente} · mediana de al menos 3 corridas",
                  fontsize=9)
     fig.tight_layout()
     fig.savefig(ruta)
     print(f"gráfica guardada en {ruta.relative_to(AQUI.parent)}")
 
 
+def leer_csv(ruta):
+    """Lee la tabla guardada por main(), con los números convertidos."""
+    filas = []
+    for f in csv.DictReader(open(ruta, encoding="utf-8")):
+        d = {}
+        for k, v in f.items():
+            try:
+                d[k] = int(v)
+            except ValueError:
+                try:
+                    d[k] = float(v)
+                except ValueError:
+                    d[k] = v
+        filas.append(d)
+    return filas
+
+
 if __name__ == "__main__":
-    main()
+    if "--solo-grafica" in sys.argv:
+        datos = leer_csv(EVIDENCIAS / "tiempos_cache_curso.csv")
+        graficar(datos, max(d["C"] for d in datos), EVIDENCIAS / "tiempos_cache_curso.png")
+    else:
+        main()
