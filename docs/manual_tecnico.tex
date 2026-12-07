@@ -91,7 +91,7 @@ Diciembre 7 de 2026\par
 \section{Introducción}
 
 \subsection{Propósito del documento}
-Este manual describe la construcción y el funcionamiento de la solución base del Proyecto Oráculo, de manera que una persona ajena al equipo pueda instalarla, ejecutarla, interpretar sus resultados y reproducir la configuración reportada en entrega.json sin explicaciones adicionales de los autores. Complementa el informe académico de la primera entrega, que contiene la formalización del problema y la demostración de NP-dureza; aquí se documenta la implementación.
+Este manual describe la construcción y el funcionamiento de la solución base del Proyecto Oráculo, de manera que una persona ajena al equipo pueda instalarla, ejecutarla, interpretar sus resultados y reproducir la configuración reportada en entrega.json sin explicaciones adicionales de los autores. Complementa el informe del proyecto (docs/informe\_proyecto\_oraculo.pdf), cuya Parte I contiene la formalización del problema y la demostración de NP-dureza; aquí se documenta la implementación.
 
 \subsection{Alcance de la solución base}
 La solución base resuelve el problema de seleccionar una configuración de prompt, es decir, un índice para cada una de las cinco ranuras del catálogo (rol, estrategia, formato, estilo y cierre) junto con una temperatura de generación, que maximice la precisión del oráculo sobre las 100 instancias de búsqueda. La precisión de una configuración es la fracción de instancias en las que la respuesta del modelo cumple todas sus restricciones verificables.
@@ -179,8 +179,7 @@ La figura~\ref{fig:arbol} muestra la organización de carpetas. Los archivos ora
 .3 grafica\_ahorro\_poda.py\DTcomment{genera ahorro\_poda.png}.
 .2 entrega2/\DTcomment{segunda entrega (sección~\ref{sec:entrega2})}.
 .2 docs/.
-.3 informe\_primera\_entrega.docx\DTcomment{informe académico}.
-.3 informe\_segunda\_entrega.docx, .pdf\DTcomment{informe de la segunda entrega}.
+.3 informe\_proyecto\_oraculo.docx, .pdf\DTcomment{informe de las dos entregas}.
 .3 manual\_tecnico.tex, manual\_tecnico.pdf\DTcomment{este manual}.
 .2 entrega.json\DTcomment{configuración entregada}.
 .2 oraculo.py, ayudas.py, datos\_visibles.json\DTcomment{archivos del curso}.
@@ -633,7 +632,7 @@ La ejecución entregada debe reproducir estos valores: configuración rol~=~1, e
 % ---------------------------------------------------------------- 9 (segunda entrega)
 \section{Módulos de la segunda entrega}\label{sec:entrega2}
 
-Esta sección documenta solo lo nuevo de la segunda entrega: los módulos de la carpeta entrega2/, sus formatos de entrada y salida y la forma de ejecutar los casos de control. La solución base de las secciones anteriores no cambia y sigue ejecutándose igual. El desarrollo de cada algoritmo, la deducción de $T(n)$, las garantías y los resultados están en el informe de la segunda entrega (docs/informe\_segunda\_entrega.pdf).
+Esta sección documenta solo lo nuevo de la segunda entrega: los módulos de la carpeta entrega2/, sus formatos de entrada y salida y la forma de ejecutar los casos de control. La solución base de las secciones anteriores no cambia y sigue ejecutándose igual. El desarrollo de cada algoritmo, la deducción de $T(n)$, las garantías y los resultados están en la Parte II del informe del proyecto (docs/informe\_proyecto\_oraculo.pdf).
 
 \subsection{Entorno}
 Los scripts de entrega2/ no necesitan GPU ni el modelo. Leen las respuestas reales de Qwen/Qwen3-1.7B guardadas en resultados/cache\_oraculo.json.gz (temperatura 0.0, semilla 1), que se generaron con GPU T4 en la primera entrega. Basta Python 3.10 o superior con la biblioteca estándar; las gráficas necesitan matplotlib, y sin ella los scripts guardan las tablas y omiten la figura. Todos se ejecutan desde la raíz del repositorio.

@@ -56,13 +56,12 @@ El notebook guardado en el repositorio se volvió a ejecutar desde la caché, po
 | `resultados/` | Evidencia de la ejecución: `evaluaciones.csv`, `registro_busqueda.json`, `derrotas.csv`, `poda.json`, `curva_busqueda.png`, `ahorro_poda.png`, `cache_oraculo.json.gz`. |
 | `datos de  prueba/datos_visibles_100.json` | Datos de prueba propios: 100 instancias (40 de búsqueda, 25 de validación, 35 descartadas) con el formato de `datos_visibles.json`. |
 | `docs/manual_tecnico.tex`, `docs/manual_tecnico.pdf` | Manual técnico (fuente LaTeX y PDF compilado), actualizado con los módulos y formatos de la segunda entrega (sección 9). |
-| `docs/informe_primera_entrega.docx` | Informe académico: formalización, prueba de NP-dureza desde 3-SAT, complejidad de muestreo y resultados. |
+| `docs/informe_proyecto_oraculo.docx`, `.pdf` | Informe del proyecto. Parte I, primera entrega: formalización, prueba de NP-dureza desde 3-SAT, complejidad de muestreo y resultados. Parte II, segunda entrega: una sección por pieza con entrada, T(n), garantía o contraejemplo y medición. |
 | `pruebas/prueba_busqueda_simulada.py` | Prueba sin GPU de la heurística con un oráculo sintético (`python pruebas/prueba_busqueda_simulada.py`). |
 | `pruebas/comparar_poda_sintetica.py` | Compara la búsqueda con y sin poda sobre 50 óptimos sintéticos (tabla 14 del informe). |
 | `pruebas/grafica_ahorro_poda.py` | Genera `resultados/ahorro_poda.png`. |
 | `oraculo.py`, `ayudas.py`, `datos_visibles.json` | Archivos del curso, sin modificar ([repo original](https://github.com/DanielMelo404/Proyecto-Oraculo-AyD)). |
 | `proyecto_oraculo.ipynb` | Notebook original del curso, como referencia. |
-| `docs/informe_segunda_entrega.docx`, `.pdf` | Informe de la segunda entrega: una sección por pieza con entrada, T(n), garantía o contraejemplo y medición. |
 | `entrega2/` | Segunda entrega: reparto uniforme y UCB1, búsqueda local y recocido simulado, eliminación sucesiva y variante de temperatura. Ver la sección siguiente y `entrega2/README.md`. |
 
 ## Segunda entrega: comandos de control
