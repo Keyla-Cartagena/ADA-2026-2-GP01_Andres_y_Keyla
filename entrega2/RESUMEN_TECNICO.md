@@ -170,7 +170,22 @@ En esa configuración solo 4 de los 35 vecinos tienen respuesta real. El caso (1
 
 Desde el mismo inicio, el recocido queda mejor en 185 de 1 500 corridas y peor en 24. La ganancia es pequeña porque las 150 configuraciones forman dos grupos de vecinos desconectados (99 y 51). Desde el grupo de 51, ningún método puede pasar del 12 %. Ampliar la caché con `colab_ampliar_cache.ipynb` daría más vecinos reales y más caminos para salir de los óptimos locales.
 
-## 7. Reproducción
+## 7. Eliminación sucesiva con la regla de la guía y variante de temperatura
+
+Regla: n0 = 1, n_r = min(2^r, 100) instancias por configuración en la ronda r, una muestra común por ronda sorteada con la semilla, sobrevive ⌊|A_r|/2⌋ y, en empate, el menor índice. Se para cuando queda una configuración. Código: `bandidos/eliminacion_mitades.py`. Control: `control_eliminacion_guia.py`.
+
+| Espacio | N | Rondas | Consultas | Reales | Puntaje fijo, solo para contar |
+|---|---:|---:|---:|---:|---:|
+| Temperatura 0.0 | 32 768 | 15 | **280 376** | 23 730 | 256 646 |
+| Temperaturas 0.0, 0.3 y 0.7 | 98 304 | 16 | **841 428** | 29 830 | 811 598 |
+
+**Puntaje fijo solo para contar.** Las consultas sin respuesta real en la caché valen 0. No son respuestas del modelo, y la configuración que queda no es un resultado. Este control verifica el conteo y la traza por ronda.
+
+**T(N).** La ronda r cuesta Θ(|A_r|·n_r) en consultas y O(|A_r| + n_r) en la selección por cubetas, con |A_r| = ⌊N/2^r⌋. Sumando: T(N) = Θ(Q(N) + N), con Q(N) = Σ_r ⌊N/2^r⌋·min(2^r, n_max) ≤ N·(⌈log₂ n_max⌉ + 2·n_max/2^⌈log₂ n_max⌉) ≈ 8.56·N para n_max = 100. Por tanto T(N) = Θ(N). La variante de temperatura cambia N por 3N y añade una ronda: T(3N) = Θ(3N).
+
+**Medición** (`medir_tiempos_eliminacion_guia.py`, 7 tamaños de 3 072 a 98 304): ajuste T(N) = c·Q(N) con c = 1.0·10⁻⁷ s por consulta, razones medido / predicho entre 0.98 y 1.03.
+
+## 8. Reproducción
 
 Los comandos exactos están en [`README.md`](README.md). Todos los resultados de este resumen se regeneran con:
 
@@ -179,6 +194,10 @@ python entrega2/pruebas/prueba_bandidos.py
 python entrega2/experimento_comparacion.py
 python entrega2/medir_tiempos.py
 python entrega2/experimento_eliminacion.py
+python entrega2/pruebas/prueba_eliminacion_guia.py
+python entrega2/control_eliminacion_guia.py --temperaturas 0.0 --semilla 1
+python entrega2/control_eliminacion_guia.py --temperaturas 0.0,0.3,0.7 --semilla 1
+python entrega2/medir_tiempos_eliminacion_guia.py
 python entrega2/pruebas/prueba_metaheuristica.py
 python entrega2/metaheuristica/contraejemplo_construido.py
 python entrega2/metaheuristica/contraejemplo.py

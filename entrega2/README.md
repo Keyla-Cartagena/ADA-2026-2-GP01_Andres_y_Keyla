@@ -8,7 +8,7 @@ Para ejecutar los scripts no hace falta GPU: basta Python 3.10 o superior, con s
 
 ## Origen de los datos
 
-Todas las cifras, tablas, gráficas, controles y pruebas de esta carpeta salen de respuestas reales de `Qwen/Qwen3-1.7B`. La única excepción es el contraejemplo construido (A1, B1) de la metaheurística: lo construimos nosotros con valores escritos a mano, como indicó el monitor, y está marcado como tal. Esas respuestas se generaron con GPU T4 en Colab durante la primera entrega, con temperatura 0.0 y semilla 1, y están en `resultados/cache_oraculo.json.gz`.
+Todas las cifras, tablas, gráficas, controles y pruebas de esta carpeta salen de respuestas reales de `Qwen/Qwen3-1.7B`. Hay dos excepciones, marcadas como tales. La primera es el contraejemplo construido (A1, B1) de la metaheurística, que construimos con valores escritos a mano, como indicó el monitor. La segunda es el control de conteo de la eliminación sucesiva con la regla de la guía: las consultas sin respuesta real en la caché valen un puntaje fijo **solo para contar**, y lo que se reporta de ese control es el número de consultas, no un ganador. Esas respuestas se generaron con GPU T4 en Colab durante la primera entrega, con temperatura 0.0 y semilla 1, y están en `resultados/cache_oraculo.json.gz`.
 
 - Hay exactamente **150 configuraciones** con respuesta para las 100 instancias de búsqueda del curso: 149 de la búsqueda de la E1 y la configuración entregada, que además tiene las 87 de validación. Esas 87 no se usan.
 - El oráculo de caché (`bandidos/oraculos.py`) no genera nada: para cada consulta lee el 0 o 1 que el modelo obtuvo en ese par (configuración, instancia).
@@ -56,7 +56,11 @@ python entrega2/experimento_comparacion.py
 # 5. Tiempo del algoritmo contra el tamaño, 6 tamaños por serie (unos 20 s)
 python entrega2/medir_tiempos.py
 
-# 6. Eliminación sucesiva con el radio reducido (variante práctica) y barrido de la escala (unos 40 s)
+# 6. Eliminación sucesiva con la regla de la guía: control de conteo (280 376 y 841 428 consultas)
+python entrega2/control_eliminacion_guia.py --temperaturas 0.0 --semilla 1
+python entrega2/control_eliminacion_guia.py --temperaturas 0.0,0.3,0.7 --semilla 1
+
+# 7. Eliminación sucesiva con el radio reducido (variante práctica) y barrido de la escala (unos 40 s)
 python entrega2/control.py --algoritmo eliminacion --B 750 --semilla 1 --escala 0.25
 python entrega2/experimento_eliminacion.py
 ```
@@ -101,7 +105,59 @@ La eliminación sucesiva con el radio de Hoeffding no elimina ningún brazo con 
 
 El análisis completo, con la deducción de T(n) y la explicación de la varianza, está en [`RESUMEN_TECNICO.md`](RESUMEN_TECNICO.md).
 
-## Eliminación sucesiva
+## Eliminación sucesiva con la regla de la guía (control de 280 376 y 841 428 consultas)
+
+Esta es la versión de la eliminación sucesiva que pide la guía. Está en `bandidos/eliminacion_mitades.py` y sigue la regla del cuaderno `Segunda_entrega_Elim_sucesiva.ipynb`. La versión con radio de Hoeffding sobre las 150 configuraciones reales (sección siguiente) se conserva como variante.
+
+**Regla.** A_0 son todas las configuraciones del espacio: N = 32 768 con temperatura 0.0, o N = 98 304 con las temperaturas 0.0, 0.3 y 0.7 (la variante de temperatura). En la ronda r = 0, 1, 2, … cada configuración activa se consulta sobre n_r = min(n0 · 2^r, 100) instancias de búsqueda, con n0 = 1. Las n_r instancias se sortean sin reemplazo con la semilla, y la muestra es la misma para todas las configuraciones de la ronda. Se ordenan por aciertos y sobrevive la mitad, ⌊|A_r|/2⌋; en empate sigue el menor índice, como en el resto de la entrega. Se para cuando queda una configuración, que no se vuelve a consultar. El orden de las configuraciones es el de `oraculo.espacio(temperaturas)`, con la temperatura como dígito menos significativo.
+
+> **Puntaje fijo solo para contar.** Solo hay respuestas reales del modelo para 150 de las 32 768 configuraciones, todas con temperatura 0.0, y para ninguna con 0.3 o 0.7. El oráculo `bandidos/oraculo_conteo.py` devuelve la respuesta real de Qwen3-1.7B cuando el par (configuración, instancia) está en la caché. Cuando no está, devuelve un **puntaje fijo de 0, que sirve solo para contar**: no es una respuesta del modelo ni una estimación. Las consultas reales y las de conteo se cuentan por separado en la salida, en la traza y en el JSON. La configuración que queda al final compitió contra configuraciones con puntaje fijo, así que **no es un resultado** y no se compara con nada. Lo que este control verifica es el número de consultas y la traza por ronda. Este uso del puntaje fijo está pendiente de confirmar con el monitor.
+
+**Control.** Q(N) = Σ_r ⌊N/2^r⌋ · min(2^r, 100), con r = 0, …, ⌊log₂ N⌋ − 1.
+
+| Espacio | N | Rondas | Consultas (control) | Reales | Puntaje fijo, solo para contar |
+|---|---:|---:|---:|---:|---:|
+| Temperatura 0.0 | 32 768 | 15 | **280 376** | 23 730 (8.5 %) | 256 646 (91.5 %) |
+| Temperaturas 0.0, 0.3 y 0.7 | 98 304 | 16 | **841 428** | 29 830 (3.5 %) | 811 598 (96.5 %) |
+
+Las rondas 0 a 6 consumen N consultas cada una (⌊N/2^r⌋ · 2^r). Desde la ronda 7, n_r queda topado en 100. Con 98 304 configuraciones hace falta una ronda más, porque la última ronda empieza con 3 configuraciones y no con 2; por eso 841 428 no es exactamente 3 × 280 376 = 841 128 (la diferencia es esa ronda de 3 × 100 consultas). El conteo no depende de la semilla.
+
+```bash
+python entrega2/control_eliminacion_guia.py --temperaturas 0.0 --semilla 1           # control: 280 376 consultas
+python entrega2/control_eliminacion_guia.py --temperaturas 0.0,0.3,0.7 --semilla 1   # control: 841 428 consultas
+python entrega2/pruebas/prueba_eliminacion_guia.py                                  # 13 comprobaciones
+python entrega2/medir_tiempos_eliminacion_guia.py                                   # tiempo contra T(N), 7 tamaños (unos 10 s)
+```
+
+El script de control imprime la tabla de rondas y la línea `CONTROL: consultas totales 280376 · esperadas por la regla 280376 · valor de la guía 280376 · COINCIDE`, y termina con error si el conteo no coincide. Guarda en `evidencias/eliminacion_guia/`:
+
+- `control_guia_T<k>_s<semilla>.json`: conteo, calendario de rondas, consultas reales y de conteo, y la configuración que queda, marcada con `"es_resultado": false`;
+- `traza_rondas_guia_T<k>_s<semilla>.csv`: una fila por ronda, con las configuraciones activas, n_r, las consultas de la ronda y acumuladas, las reales y las de conteo, las que sobreviven y la muestra de instancias;
+- `traza_reales_guia_T<k>_s<semilla>.csv`: los aciertos reales de cada configuración con respuesta en la caché, en cada ronda en que estuvo activa.
+
+**Deducción de T(N).** Una consulta cuesta O(1). La ronda r hace |A_r| · n_r consultas. Después reparte las configuraciones en n_r + 1 cubetas según sus aciertos, en O(|A_r| + n_r), recorre las cubetas de mayor a menor hasta juntar ⌊|A_r|/2⌋, y filtra A_r en orden de índice, en O(|A_r|). No hace falta ordenar por comparación. Como |A_r| = ⌊N/2^r⌋, Σ_r |A_r| ≤ 2N, y con n_r ≤ n_max:
+
+  T(N) = Θ(Q(N) + N),  Q(N) = Σ_r ⌊N/2^r⌋ · min(2^r, n_max) ≤ N · (⌈log₂ n_max⌉ + 2·n_max / 2^⌈log₂ n_max⌉).
+
+Con n_max = 100 la cota es N · (7 + 200/128) ≈ 8.56 · N, así que T(N) = Θ(N). Sin tope, Q(N) = N · ⌊log₂ N⌋ y T(N) sería Θ(N log N). **Variante de temperatura:** el espacio pasa de N a 3N, y el mismo análisis da T(3N) = Θ(3N), con una ronda más (⌊log₂ 3N⌋ = 16 rondas en vez de 15).
+
+**Medición.** Se tomaron los N primeros índices del espacio con tres temperaturas, para 6 tamaños, más el espacio completo con temperatura 0.0. Cada tiempo es la mediana de al menos 5 corridas. Como Q(N) y N son casi proporcionales, se ajusta T(N) = c · Q(N), con c = 1.0·10⁻⁷ s por consulta. Las razones medido / predicho quedan entre 0.98 y 1.03. Medido el 7 de diciembre de 2026 en un equipo Linux (Intel Xeon, 4 núcleos, Python 3.13).
+
+| N | Rondas | Q(N) | Tiempo (ms) | Medido / predicho |
+|---:|---:|---:|---:|---:|
+| 3 072 | 11 | 26 004 | 2.6 | 1.00 |
+| 6 144 | 12 | 52 308 | 5.1 | 0.98 |
+| 12 288 | 13 | 104 916 | 10.3 | 0.98 |
+| 24 576 | 14 | 210 132 | 20.6 | 0.98 |
+| 32 768 (temperatura 0.0, completo) | 15 | 280 376 | 28.9 | 1.03 |
+| 49 152 | 15 | 420 564 | 41.9 | 1.00 |
+| 98 304 (tres temperaturas, completo) | 16 | 841 428 | 86.6 | 1.03 |
+
+![Tiempo de la eliminación sucesiva con la regla de la guía](evidencias/eliminacion_guia/tiempos_guia.png)
+
+**Lo que muestra la traza con datos reales.** Con n0 = 1, la ronda 0 decide con una sola instancia. Una configuración real que falla esa instancia empata con las de puntaje fijo, y el desempate por índice decide si sigue. En la corrida de control (semilla 1), la mejor configuración real, (1, 2, 3, 5, 1) con 18 %, sale en la ronda 2, porque no acierta ninguna de las 1, 2 y 4 instancias sorteadas en las rondas 0 a 2 (`traza_reales_guia_T1_s1.csv`). Es el riesgo de eliminar con muestras de 1, 2 o 4 instancias, que ya se veía con el radio reducido: la regla no garantiza conservar la mejor. Para comparar precisiones de verdad con 0.3 y 0.7 hacen falta sus respuestas reales, que se generan con GPU en `colab_ampliar_cache.ipynb`.
+
+## Eliminación sucesiva con radio de Hoeffding (variante sobre las 150 configuraciones reales)
 
 `bandidos/eliminacion_sucesiva.py` tiene la misma interfaz, el mismo contador de consultas, la misma semilla y el mismo desempate que el reparto uniforme y UCB1.
 
@@ -221,7 +277,12 @@ Los datos propios tienen 40 instancias de búsqueda y 25 de validación, no 100 
 | `bandidos/contador.py` | Contador de consultas y traza; impide pasar de B. |
 | `bandidos/reparto_uniforme.py` | Reparto uniforme. |
 | `bandidos/ucb1.py` | UCB1, implementación exacta por grupos. |
-| `bandidos/eliminacion_sucesiva.py` | Eliminación sucesiva con radio de Hoeffding (parámetros `delta` y `escala`). |
+| `bandidos/eliminacion_sucesiva.py` | Eliminación sucesiva con radio de Hoeffding (parámetros `delta` y `escala`), variante sobre las 150 configuraciones reales. |
+| `bandidos/eliminacion_mitades.py` | Eliminación sucesiva con la regla de la guía (n0 = 1, n_r = min(2^r, 100), sobrevive la mitad) y su calendario de consultas. |
+| `bandidos/oraculo_conteo.py` | Espacio completo, con 1 o 3 temperaturas: respuestas reales donde existen y puntaje fijo solo para contar en el resto. |
+| `control_eliminacion_guia.py` | Control de 280 376 y 841 428 consultas, con traza por ronda. |
+| `medir_tiempos_eliminacion_guia.py` | Tiempo de la regla de la guía contra T(N), 7 tamaños. |
+| `pruebas/prueba_eliminacion_guia.py` | Pruebas de la regla de la guía y de la variante de temperatura (13 comprobaciones). |
 | `control.py` | Script de control por línea de comandos. |
 | `experimento_comparacion.py` | Uniforme, UCB1 y eliminación sucesiva (dos radios), 100 repeticiones por B. |
 | `experimento_eliminacion.py` | Barrido de la escala del radio de la eliminación sucesiva, hasta B = 150 000. |
@@ -231,5 +292,6 @@ Los datos propios tienen 40 instancias de búsqueda y 25 de validación, no 100 
 | `metaheuristica/` | Recocido simulado, búsqueda local restringida, carga de la búsqueda de la E1, contraejemplo construido (`tabla_construida.py`, `contraejemplo_construido.py`) y caso real (`contraejemplo.py`). |
 | `pruebas/prueba_metaheuristica.py` | Pruebas del recocido y del contraejemplo. |
 | `evidencias/` | Control, trazas, comparación, tiempos y barrido de la escala de los bandidos. |
+| `evidencias/eliminacion_guia/` | Control de conteo (32 768 y 98 304), trazas por ronda y tiempos de la regla de la guía. |
 | `evidencias/metaheuristica/` | Contraejemplo, trazas, comparación y reproducción de la E1. |
 | `RESUMEN_TECNICO.md` | Resumen técnico para anexar al informe. |
