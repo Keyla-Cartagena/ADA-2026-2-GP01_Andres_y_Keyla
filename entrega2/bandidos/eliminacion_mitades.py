@@ -81,6 +81,7 @@ def eliminacion_por_mitades(oraculo, semilla, N=None, n0=N0, n_max=N_MAX, factor
     tiene_real = oraculo.reales
     rondas, detalle = [], ([] if guardar_detalle else None)
     total = reales = 0
+    elegido_regla2 = None
     with Cronometro() as reloj:
         activos = list(range(N))
         r = 0
@@ -102,6 +103,12 @@ def eliminacion_por_mitades(oraculo, semilla, N=None, n0=N0, n_max=N_MAX, factor
             total += consultas_r
             reales += reales_r
             k = len(activos) // 2
+            ultima_ronda = len(activos) == 2
+            if ultima_ronda:
+                # Regla 2 de la sustentación individual: la última ronda
+                # conserva las dos configuraciones y devuelve la mejor de esas
+                # dos; no se consulta de nuevo después de compararlas.
+                k = 2
             sobrevive = set()
             corte = None
             for a in range(n, -1, -1):              # de más a menos aciertos; dentro, menor índice
@@ -124,7 +131,16 @@ def eliminacion_por_mitades(oraculo, semilla, N=None, n0=N0, n_max=N_MAX, factor
             })
             activos = [i for i in activos if i in sobrevive]
             r += 1
-    elegido = activos[0] if activos else None
+            if ultima_ronda:
+                puntuaciones = {
+                    i: a for a in range(n + 1) for i in cubetas[a]
+                }
+                elegido_regla2 = max(
+                    sobrevive,
+                    key=lambda i: (puntuaciones[i], -i),
+                )
+                break
+    elegido = elegido_regla2 if elegido_regla2 is not None else (activos[0] if activos else None)
     return ResultadoMitades(N=N, semilla=semilla, elegido=elegido, consultas=total,
                             consultas_reales=reales, consultas_solo_para_contar=total - reales,
                             rondas=rondas, segundos=reloj.segundos, detalle=detalle)
