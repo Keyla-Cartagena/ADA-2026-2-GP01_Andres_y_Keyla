@@ -722,15 +722,15 @@ Archivo & Contenido \\
 \nolinkurl{control_<alg>_cache_curso_B<B>_s<s>_r<r>.json} & Resultado de uniforme, ucb1 o eliminacion con presupuesto $B$, semilla $s$ y $r$ repeticiones \\
 \nolinkurl{traza_<alg>_cache_curso_B<B>_s<s>.csv} & Una fila por consulta: paso, brazo, configuración, instancia, recompensa y una columna propia del algoritmo (índice UCB o ronda) \\
 \nolinkurl{comparacion_cache_curso_*.csv}, \nolinkurl{.png} & Comparación con 100 repeticiones por presupuesto \\
-\nolinkurl{tiempos_cache_curso.csv}, \nolinkurl{.png} & Tiempo de los bandidos contra el modelo de costo (6 tamaños por serie) \\
+\nolinkurl{tiempos_cache_curso.csv}, \nolinkurl{.png} & Tiempo de los bandidos contra el modelo de costo (6 tamaños por serie); la gráfica muestra arriba medido contra predicho y abajo la razón medido / predicho \\
 \nolinkurl{eliminacion_escala_cache_curso.csv}, \nolinkurl{.png} & Barrido de la escala del radio de Hoeffding \\
 \nolinkurl{metaheuristica/construido.json}, \nolinkurl{construido_traza_recocido_s1.csv} & Contraejemplo construido: tabla, pasos de la búsqueda local y traza del recocido \\
 \nolinkurl{metaheuristica/traza_recocido_*.csv} & Una fila por paso: temperatura, actual, vecino, $\Delta$, probabilidad de aceptar, decisión y mejor \\
 \nolinkurl{metaheuristica/experimento_*.csv}, \nolinkurl{.json}, \nolinkurl{.png} & Comparación recocido contra búsqueda local desde las 150 configuraciones \\
-\nolinkurl{metaheuristica/tiempos_recocido.csv}, \nolinkurl{.png} & Tiempo de recocido y búsqueda local contra $T(n)$ (series $P$ y $n$) \\
+\nolinkurl{metaheuristica/tiempos_recocido.csv}, \nolinkurl{.png} & Tiempo de recocido y búsqueda local contra $T(n)$ (series $P$ y $n$), con el panel de la razón medido / predicho \\
 \nolinkurl{eliminacion_guia/control_guia_T<k>_s<s>.json} & Conteo de la regla de la guía con $k$ temperaturas: consultas, calendario, consultas reales y de conteo; la configuración que queda lleva es\_resultado = false \\
 \nolinkurl{eliminacion_guia/traza_rondas_guia_T<k>_s<s>.csv} & Una fila por ronda: activas, instancias por configuración, consultas, reales, de conteo, sobrevivientes y muestra \\
-\nolinkurl{eliminacion_guia/tiempos_guia.csv}, \nolinkurl{.png} & Tiempo de la regla de la guía contra $T(N)$ (7 tamaños) \\
+\nolinkurl{eliminacion_guia/tiempos_guia.csv}, \nolinkurl{.png} & Tiempo de la regla de la guía contra $T(N)$ (7 tamaños), con el panel de la razón medido / predicho \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -752,14 +752,16 @@ Comando (python \dots) & Salida esperada \\
 \texttt{entrega2/\allowbreak{}control.py -{}-algoritmo uniforme -{}-B 1500 -{}-semilla 1} & Ganadora (1, 1, 0, 0, 0), 9\,\%; 1 500 consultas \\
 \texttt{entrega2/\allowbreak{}control.py -{}-algoritmo ucb1 -{}-B 1500 -{}-semilla 1} & Ganadora (5, 2, 3, 5, 1), 11\,\%; 1 500 consultas \\
 \texttt{entrega2/\allowbreak{}metaheuristica/\allowbreak{}contraejemplo\_\allowbreak{}construido.py -{}-semilla 1} & La búsqueda local se queda en (A1, B1) con 1; el recocido llega a (A2, B2) con 2 \\
+\texttt{entrega2/\allowbreak{}metaheuristica/\allowbreak{}contraejemplo.py} & Caso real: la búsqueda local termina en (1, 2, 0, 3, 1) con 15\,\% y el recocido llega a (1, 2, 3, 5, 1) con 18\,\% \\
 \texttt{entrega2/\allowbreak{}metaheuristica/\allowbreak{}control\_\allowbreak{}recocido.py -{}-inicial 1,4,0,5,0 -{}-semilla 44} & Recocido: (1, 2, 3, 5, 1) con 18\,\%; búsqueda local: (1, 4, 0, 5, 0) con 16\,\% \\
+\texttt{entrega2/\allowbreak{}metaheuristica/\allowbreak{}medir\_\allowbreak{}tiempos\_\allowbreak{}recocido.py} & Series $P$ (6 tamaños) y $n$ (5 tamaños); razones medido / predicho entre 0.94 y 1.07 \\
 \texttt{entrega2/\allowbreak{}control\_\allowbreak{}eliminacion\_\allowbreak{}guia.py -{}-temperaturas 0.0 -{}-semilla 1} & 280 376 consultas en 15 rondas, COINCIDE \\
 \texttt{entrega2/\allowbreak{}control\_\allowbreak{}eliminacion\_\allowbreak{}guia.py -{}-temperaturas 0.0,0.3,0.7 -{}-semilla 1} & 841 428 consultas en 16 rondas, COINCIDE \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Con la misma semilla, todo lo impreso salvo los tiempos es idéntico en cualquier equipo. Los scripts de prueba terminan con código 0 si todas las comprobaciones se cumplen y con código 1 si no; control\_eliminacion\_guia.py termina con código 1 si el conteo no coincide.
+Con la misma semilla, todo lo impreso salvo los tiempos es idéntico en cualquier equipo. Los tres scripts de medición de tiempo (medir\_tiempos.py, medir\_tiempos\_eliminacion\_guia.py y metaheuristica/medir\_tiempos\_recocido.py) aceptan la opción -{}-solo-grafica, que vuelve a dibujar la figura desde el CSV guardado sin medir de nuevo. El cuaderno sustentacion\_colab.ipynb ejecuta todos los comandos de la tabla~\ref{tab:control2}, además de las comparaciones y mediciones, y al final comprueba los valores de control de la guía. Los scripts de prueba terminan con código 0 si todas las comprobaciones se cumplen y con código 1 si no; control\_eliminacion\_guia.py termina con código 1 si el conteo no coincide.
 
 % ---------------------------------------------------------------- 10
 \section{Supuestos, limitaciones y trabajo pendiente}
