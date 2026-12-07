@@ -250,9 +250,10 @@ python entrega2/metaheuristica/contraejemplo_construido.py --semilla 1          
 python entrega2/metaheuristica/contraejemplo.py                                    # caso real: patrón (A1, B1) y (1, 4, 0, 5, 0)
 python entrega2/metaheuristica/control_recocido.py --inicial 1,4,0,5,0 --semilla 44 # una corrida con traza
 python entrega2/metaheuristica/experimento_recocido.py                             # comparación completa (unos 5 s)
+python entrega2/metaheuristica/medir_tiempos_recocido.py                           # tiempo contra T(n), series P y n (unos 30 s)
 ```
 
-Las trazas y resultados quedan en `evidencias/metaheuristica/`. En las del recocido hay una fila por paso, con la temperatura, el vecino, Δ, la probabilidad de aceptar y la decisión.
+Las trazas y resultados quedan en `evidencias/metaheuristica/`. La medición de tiempo (`tiempos_recocido.csv` y `tiempos_recocido.png`) ajusta T = a·P + b·E·n para el recocido y T = a·L + b·E·n para la búsqueda local, con 6 tamaños de P y 5 de n; las razones medido / predicho quedan entre 0.94 y 1.07. En las del recocido hay una fila por paso, con la temperatura, el vecino, Δ, la probabilidad de aceptar y la decisión.
 
 ## Ampliar la caché con el modelo real
 
