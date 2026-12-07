@@ -1,0 +1,346 @@
+{
+ "aviso": "PUNTAJE FIJO SOLO PARA CONTAR: las consultas sin respuesta real en la caché valen 0; no son respuestas del modelo y el ganador no es un resultado",
+ "regla": {
+  "n0": 1,
+  "n_max": 100,
+  "factor": 2,
+  "sobrevive": "floor(|A|/2)",
+  "desempate": "menor índice",
+  "muestra": "una por ronda, sin reemplazo, con la semilla"
+ },
+ "temperaturas": [
+  0.0
+ ],
+ "N": 32768,
+ "semilla": 1,
+ "control": {
+  "consultas": 280376,
+  "esperadas_regla": 280376,
+  "valor_guia": 280376,
+  "coincide": true,
+  "calendario": [
+   [
+    0,
+    32768,
+    1,
+    32768
+   ],
+   [
+    1,
+    16384,
+    2,
+    32768
+   ],
+   [
+    2,
+    8192,
+    4,
+    32768
+   ],
+   [
+    3,
+    4096,
+    8,
+    32768
+   ],
+   [
+    4,
+    2048,
+    16,
+    32768
+   ],
+   [
+    5,
+    1024,
+    32,
+    32768
+   ],
+   [
+    6,
+    512,
+    64,
+    32768
+   ],
+   [
+    7,
+    256,
+    100,
+    25600
+   ],
+   [
+    8,
+    128,
+    100,
+    12800
+   ],
+   [
+    9,
+    64,
+    100,
+    6400
+   ],
+   [
+    10,
+    32,
+    100,
+    3200
+   ],
+   [
+    11,
+    16,
+    100,
+    1600
+   ],
+   [
+    12,
+    8,
+    100,
+    800
+   ],
+   [
+    13,
+    4,
+    100,
+    400
+   ],
+   [
+    14,
+    2,
+    100,
+    200
+   ]
+  ]
+ },
+ "consultas_reales": 23730,
+ "consultas_solo_para_contar": 256646,
+ "fuente_reales": [
+  "resultados/cache_oraculo.json.gz"
+ ],
+ "configs_con_respuesta_real": 150,
+ "configuracion_que_queda": {
+  "indice": 6184,
+  "config": {
+   "rol": 1,
+   "estrategia": 4,
+   "formato": 0,
+   "estilo": 5,
+   "cierre": 0,
+   "temperatura": 0.0
+  },
+  "es_resultado": false,
+  "motivo": "compitió contra configuraciones con puntaje fijo solo para contar"
+ },
+ "rondas": [
+  {
+   "ronda": 0,
+   "activas": 32768,
+   "instancias_por_config": 1,
+   "consultas_ronda": 32768,
+   "consultas_acumuladas": 32768,
+   "consultas_reales": 150,
+   "consultas_solo_para_contar": 32618,
+   "activas_con_respuesta_real": 150,
+   "sobreviven": 16384,
+   "mejor_aciertos": 1,
+   "mejor_config": 0,
+   "aciertos_de_corte": 0
+  },
+  {
+   "ronda": 1,
+   "activas": 16384,
+   "instancias_por_config": 2,
+   "consultas_ronda": 32768,
+   "consultas_acumuladas": 65536,
+   "consultas_reales": 272,
+   "consultas_solo_para_contar": 32496,
+   "activas_con_respuesta_real": 136,
+   "sobreviven": 8192,
+   "mejor_aciertos": 0,
+   "mejor_config": 0,
+   "aciertos_de_corte": 0
+  },
+  {
+   "ronda": 2,
+   "activas": 8192,
+   "instancias_por_config": 4,
+   "consultas_ronda": 32768,
+   "consultas_acumuladas": 98304,
+   "consultas_reales": 440,
+   "consultas_solo_para_contar": 32328,
+   "activas_con_respuesta_real": 110,
+   "sobreviven": 4096,
+   "mejor_aciertos": 2,
+   "mejor_config": 5361,
+   "aciertos_de_corte": 0
+  },
+  {
+   "ronda": 3,
+   "activas": 4096,
+   "instancias_por_config": 8,
+   "consultas_ronda": 32768,
+   "consultas_acumuladas": 131072,
+   "consultas_reales": 472,
+   "consultas_solo_para_contar": 32296,
+   "activas_con_respuesta_real": 59,
+   "sobreviven": 2048,
+   "mejor_aciertos": 1,
+   "mejor_config": 847,
+   "aciertos_de_corte": 0
+  },
+  {
+   "ronda": 4,
+   "activas": 2048,
+   "instancias_por_config": 16,
+   "consultas_ronda": 32768,
+   "consultas_acumuladas": 163840,
+   "consultas_reales": 752,
+   "consultas_solo_para_contar": 32016,
+   "activas_con_respuesta_real": 47,
+   "sobreviven": 1024,
+   "mejor_aciertos": 2,
+   "mejor_config": 4825,
+   "aciertos_de_corte": 0
+  },
+  {
+   "ronda": 5,
+   "activas": 1024,
+   "instancias_por_config": 32,
+   "consultas_ronda": 32768,
+   "consultas_acumuladas": 196608,
+   "consultas_reales": 1248,
+   "consultas_solo_para_contar": 31520,
+   "activas_con_respuesta_real": 39,
+   "sobreviven": 512,
+   "mejor_aciertos": 7,
+   "mejor_config": 4825,
+   "aciertos_de_corte": 0
+  },
+  {
+   "ronda": 6,
+   "activas": 512,
+   "instancias_por_config": 64,
+   "consultas_ronda": 32768,
+   "consultas_acumuladas": 229376,
+   "consultas_reales": 2496,
+   "consultas_solo_para_contar": 30272,
+   "activas_con_respuesta_real": 39,
+   "sobreviven": 256,
+   "mejor_aciertos": 9,
+   "mejor_config": 6184,
+   "aciertos_de_corte": 0
+  },
+  {
+   "ronda": 7,
+   "activas": 256,
+   "instancias_por_config": 100,
+   "consultas_ronda": 25600,
+   "consultas_acumuladas": 254976,
+   "consultas_reales": 3900,
+   "consultas_solo_para_contar": 21700,
+   "activas_con_respuesta_real": 39,
+   "sobreviven": 128,
+   "mejor_aciertos": 16,
+   "mejor_config": 6184,
+   "aciertos_de_corte": 0
+  },
+  {
+   "ronda": 8,
+   "activas": 128,
+   "instancias_por_config": 100,
+   "consultas_ronda": 12800,
+   "consultas_acumuladas": 267776,
+   "consultas_reales": 3900,
+   "consultas_solo_para_contar": 8900,
+   "activas_con_respuesta_real": 39,
+   "sobreviven": 64,
+   "mejor_aciertos": 16,
+   "mejor_config": 6184,
+   "aciertos_de_corte": 0
+  },
+  {
+   "ronda": 9,
+   "activas": 64,
+   "instancias_por_config": 100,
+   "consultas_ronda": 6400,
+   "consultas_acumuladas": 274176,
+   "consultas_reales": 3900,
+   "consultas_solo_para_contar": 2500,
+   "activas_con_respuesta_real": 39,
+   "sobreviven": 32,
+   "mejor_aciertos": 16,
+   "mejor_config": 6184,
+   "aciertos_de_corte": 5
+  },
+  {
+   "ronda": 10,
+   "activas": 32,
+   "instancias_por_config": 100,
+   "consultas_ronda": 3200,
+   "consultas_acumuladas": 277376,
+   "consultas_reales": 3200,
+   "consultas_solo_para_contar": 0,
+   "activas_con_respuesta_real": 32,
+   "sobreviven": 16,
+   "mejor_aciertos": 16,
+   "mejor_config": 6184,
+   "aciertos_de_corte": 8
+  },
+  {
+   "ronda": 11,
+   "activas": 16,
+   "instancias_por_config": 100,
+   "consultas_ronda": 1600,
+   "consultas_acumuladas": 278976,
+   "consultas_reales": 1600,
+   "consultas_solo_para_contar": 0,
+   "activas_con_respuesta_real": 16,
+   "sobreviven": 8,
+   "mejor_aciertos": 16,
+   "mejor_config": 6184,
+   "aciertos_de_corte": 9
+  },
+  {
+   "ronda": 12,
+   "activas": 8,
+   "instancias_por_config": 100,
+   "consultas_ronda": 800,
+   "consultas_acumuladas": 279776,
+   "consultas_reales": 800,
+   "consultas_solo_para_contar": 0,
+   "activas_con_respuesta_real": 8,
+   "sobreviven": 4,
+   "mejor_aciertos": 16,
+   "mejor_config": 6184,
+   "aciertos_de_corte": 12
+  },
+  {
+   "ronda": 13,
+   "activas": 4,
+   "instancias_por_config": 100,
+   "consultas_ronda": 400,
+   "consultas_acumuladas": 280176,
+   "consultas_reales": 400,
+   "consultas_solo_para_contar": 0,
+   "activas_con_respuesta_real": 4,
+   "sobreviven": 2,
+   "mejor_aciertos": 16,
+   "mejor_config": 6184,
+   "aciertos_de_corte": 15
+  },
+  {
+   "ronda": 14,
+   "activas": 2,
+   "instancias_por_config": 100,
+   "consultas_ronda": 200,
+   "consultas_acumuladas": 280376,
+   "consultas_reales": 200,
+   "consultas_solo_para_contar": 0,
+   "activas_con_respuesta_real": 2,
+   "sobreviven": 1,
+   "mejor_aciertos": 16,
+   "mejor_config": 6184,
+   "aciertos_de_corte": 16
+  }
+ ],
+ "segundos": 0.0463
+}
