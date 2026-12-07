@@ -76,55 +76,87 @@ def eliminacion_por_mitades(oraculo, semilla, N=None, n0=N0, n_max=N_MAX, factor
     N = oraculo.N if N is None else N
     if n_max > oraculo.n_instancias:
         raise ValueError(f"n_max = {n_max} pasa de las {oraculo.n_instancias} instancias de búsqueda")
-    rng = random.Random(semilla)
     consulta = oraculo.consulta
     tiene_real = oraculo.reales
     rondas, detalle = [], ([] if guardar_detalle else None)
     total = reales = 0
-    with Cronometro() as reloj:
-        activos = list(range(N))
+
+    def ejecutar_lista(candidatos, numero_lista):
+        """Ejecuta la eliminación normal sobre una de las dos listas."""
+        rng = random.Random(semilla)
+        activos = list(candidatos)
+        rondas_lista, detalle_lista = [], []
+        total_lista = reales_lista = 0
         r = 0
         while len(activos) > 1:
             n = min(n0 * factor ** r, n_max)
             muestra = rng.sample(range(oraculo.n_instancias), n)
             cubetas = [[] for _ in range(n + 1)]
             reales_r = 0
-            for i in activos:                       # índice creciente
-                a = 0
+            for i in activos:
+                aciertos = 0
                 for j in muestra:
-                    v, real = consulta(i, j)
-                    a += v
-                    reales_r += real
-                cubetas[a].append(i)
-                if detalle is not None and i in tiene_real:
-                    detalle.append((r, i, a, n))
+                    valor, es_real = consulta(i, j)
+                    aciertos += valor
+                    reales_r += es_real
+                cubetas[aciertos].append(i)
+                if guardar_detalle and i in tiene_real:
+                    detalle_lista.append((r, i, aciertos, n))
             consultas_r = len(activos) * n
-            total += consultas_r
-            reales += reales_r
+            total_lista += consultas_r
+            reales_lista += reales_r
             k = len(activos) // 2
             sobrevive = set()
             corte = None
-            for a in range(n, -1, -1):              # de más a menos aciertos; dentro, menor índice
-                for i in cubetas[a]:
+            for aciertos in range(n, -1, -1):
+                for i in cubetas[aciertos]:
                     if len(sobrevive) == k:
                         break
                     sobrevive.add(i)
-                    corte = a
+                    corte = aciertos
                 if len(sobrevive) == k:
                     break
             mejor_a = next(a for a in range(n, -1, -1) if cubetas[a])
-            rondas.append({
-                "ronda": r, "activas": len(activos), "instancias_por_config": n,
-                "consultas_ronda": consultas_r, "consultas_acumuladas": total,
-                "consultas_reales": reales_r, "consultas_solo_para_contar": consultas_r - reales_r,
+            rondas_lista.append({
+                "lista": numero_lista, "ronda": r, "activas": len(activos),
+                "instancias_por_config": n, "consultas_ronda": consultas_r,
+                "consultas_acumuladas": total_lista, "consultas_reales": reales_r,
+                "consultas_solo_para_contar": consultas_r - reales_r,
                 "activas_con_respuesta_real": sum(1 for i in activos if i in tiene_real),
-                "sobreviven": k, "mejor_aciertos": mejor_a, "mejor_config": cubetas[mejor_a][0],
-                "aciertos_de_corte": corte,
+                "sobreviven": k, "mejor_aciertos": mejor_a,
+                "mejor_config": cubetas[mejor_a][0], "aciertos_de_corte": corte,
                 "muestra": [oraculo.ids[j] for j in muestra],
             })
             activos = [i for i in activos if i in sobrevive]
             r += 1
-    elegido = activos[0] if activos else None
+        return activos[0], rondas_lista, detalle_lista, total_lista, reales_lista
+
+    with Cronometro() as reloj:
+        corte = N // 2
+        listas = (list(range(0, corte)), list(range(corte, N)))
+        resultados = [ejecutar_lista(lista, numero) for numero, lista in enumerate(listas, 1) if lista]
+        ganadores = [resultado[0] for resultado in resultados]
+        for resultado in resultados:
+            rondas.extend(resultado[1])
+            if detalle is not None:
+                detalle.extend(resultado[2])
+            total += resultado[3]
+            reales += resultado[4]
+
+        # Comparación final de los ganadores de las dos listas sobre todo el lote.
+        precisiones = []
+        for ganador in ganadores:
+            aciertos = 0
+            reales_ganador = 0
+            for instancia in range(oraculo.n_instancias):
+                valor, es_real = consulta(ganador, instancia)
+                aciertos += valor
+                reales_ganador += es_real
+            precisiones.append(aciertos / oraculo.n_instancias)
+            total += oraculo.n_instancias
+            reales += reales_ganador
+        elegido = max(zip(ganadores, precisiones), key=lambda par: (par[1], -par[0]))[0]
+
     return ResultadoMitades(N=N, semilla=semilla, elegido=elegido, consultas=total,
                             consultas_reales=reales, consultas_solo_para_contar=total - reales,
                             rondas=rondas, segundos=reloj.segundos, detalle=detalle)

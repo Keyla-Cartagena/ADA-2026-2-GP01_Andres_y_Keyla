@@ -1,0 +1,17 @@
+SUSTENTACION INDIVIDUAL
+integrante: Andres Santiago Restrepo Duque
+variante: eliminacion sucesiva
+regla: 3
+temperaturas: 0.0
+configuraciones iniciales: 32768
+instancias de busqueda: 100
+division: lista 1 = indices 0..16383; lista 2 = indices 16384..32767
+consultas lista 1: 140088
+consultas lista 2: 140088
+comparacion final: los dos ganadores se evaluan sobre las 100 instancias
+consultas totales: 280376
+consultas reales: 6684
+consultas solo para contar: 273692
+configuracion final elegida: {'rol': 4, 'estrategia': 0, 'formato': 0, 'estilo': 0, 'cierre': 0, 'temperatura': 0.0}
+precision de control de la configuracion final: 10.00%
+nota: las consultas sin respuesta real usan puntaje fijo solo para contar; no se reporta la configuracion final como resultado del modelo.
