@@ -124,7 +124,55 @@ def eliminacion_por_mitades(oraculo, semilla, N=None, n0=N0, n_max=N_MAX, factor
             })
             activos = [i for i in activos if i in sobrevive]
             r += 1
-    elegido = activos[0] if activos else None
+
+        # Regla 1 de la sustentación individual: al terminar la eliminación
+        # se prueba cambiar una sola ranura de la configuración elegida.
+        # Si un vecino mejora la precisión sobre todas las instancias, se
+        # acepta y se reinicia el recorrido hasta que no haya mejora.
+        from .espacio import RANURAS, indice_de_tupla, tupla_de_indice
+
+        elegido = activos[0] if activos else None
+        consultas_regla = 0
+        if elegido is not None:
+            temperaturas = getattr(oraculo, "T", 1)
+
+            def precision_completa(indice):
+                aciertos = 0
+                reales_completas = 0
+                for instancia in range(oraculo.n_instancias):
+                    valor, real = oraculo.consulta(indice, instancia)
+                    aciertos += valor
+                    reales_completas += real
+                return aciertos / oraculo.n_instancias, reales_completas
+
+            precision_elegido, reales_elegido = precision_completa(elegido)
+            consultas_regla += oraculo.n_instancias
+            reales += reales_elegido
+            hubo_mejora = True
+            while hubo_mejora:
+                hubo_mejora = False
+                base, temperatura = divmod(elegido, temperaturas)
+                actual = list(tupla_de_indice(base))
+                for ranura in range(len(RANURAS)):
+                    for opcion in range(8):
+                        if opcion == actual[ranura]:
+                            continue
+                        vecino = actual[:]
+                        vecino[ranura] = opcion
+                        indice_vecino = indice_de_tupla(tuple(vecino)) * temperaturas + temperatura
+                        if indice_vecino >= N:
+                            continue
+                        precision_vecino, reales_vecino = precision_completa(indice_vecino)
+                        consultas_regla += oraculo.n_instancias
+                        reales += reales_vecino
+                        if precision_vecino > precision_elegido:
+                            elegido = indice_vecino
+                            precision_elegido = precision_vecino
+                            hubo_mejora = True
+                            break
+                    if hubo_mejora:
+                        break
+            total += consultas_regla
     return ResultadoMitades(N=N, semilla=semilla, elegido=elegido, consultas=total,
                             consultas_reales=reales, consultas_solo_para_contar=total - reales,
                             rondas=rondas, segundos=reloj.segundos, detalle=detalle)
