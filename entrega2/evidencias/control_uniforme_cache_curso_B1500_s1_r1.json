@@ -26,6 +26,7 @@
   "precision_desviacion": 0.0,
   "tasa_acierto": 0.0,
   "consultas_max": 1500,
+  "consultas_media": 1500,
   "segundos_total": 0.004
  },
  "repeticiones": [
@@ -48,7 +49,7 @@
    "arrepentimiento": 0.09,
    "consultas": 1500,
    "brazos_tirados": 150,
-   "segundos": 0.0005
+   "segundos": 0.0004
   }
  ]
 }

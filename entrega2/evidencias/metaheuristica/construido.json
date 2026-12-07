@@ -19,14 +19,14 @@
    {
     "consulta": 2,
     "pasada": 1,
-    "ranura": "rol",
+    "ranura": "A",
     "punto": "(A2, B1)",
     "aciertos": 0
    },
    {
     "consulta": 3,
     "pasada": 1,
-    "ranura": "estrategia",
+    "ranura": "B",
     "punto": "(A1, B2)",
     "aciertos": 0
    }
