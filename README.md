@@ -55,16 +55,21 @@ El notebook guardado en el repositorio se volvió a ejecutar desde la caché, po
 | `entrega.json` | Configuración entregada (grupo, semana, índices y temperatura). Se genera al ejecutar el notebook de búsqueda. |
 | `resultados/` | Evidencia de la ejecución: `evaluaciones.csv`, `registro_busqueda.json`, `derrotas.csv`, `poda.json`, `curva_busqueda.png`, `ahorro_poda.png`, `cache_oraculo.json.gz`. |
 | `datos de  prueba/datos_visibles_100.json` | Datos de prueba propios: 100 instancias (40 de búsqueda, 25 de validación, 35 descartadas) con el formato de `datos_visibles.json`. |
-| `docs/manual_tecnico.tex`, `docs/manual_tecnico.pdf` | Manual técnico de la solución base (fuente LaTeX y PDF compilado). |
+| `docs/manual_tecnico.tex`, `docs/manual_tecnico.pdf` | Manual técnico (fuente LaTeX y PDF compilado), actualizado con los módulos y formatos de la segunda entrega (sección 9). |
 | `docs/informe_primera_entrega.docx` | Informe académico: formalización, prueba de NP-dureza desde 3-SAT, complejidad de muestreo y resultados. |
 | `pruebas/prueba_busqueda_simulada.py` | Prueba sin GPU de la heurística con un oráculo sintético (`python pruebas/prueba_busqueda_simulada.py`). |
 | `pruebas/comparar_poda_sintetica.py` | Compara la búsqueda con y sin poda sobre 50 óptimos sintéticos (tabla 14 del informe). |
 | `pruebas/grafica_ahorro_poda.py` | Genera `resultados/ahorro_poda.png`. |
 | `oraculo.py`, `ayudas.py`, `datos_visibles.json` | Archivos del curso, sin modificar ([repo original](https://github.com/DanielMelo404/Proyecto-Oraculo-AyD)). |
 | `proyecto_oraculo.ipynb` | Notebook original del curso, como referencia. |
+| `docs/informe_segunda_entrega.docx`, `.pdf` | Informe de la segunda entrega: una sección por pieza con entrada, T(n), garantía o contraejemplo y medición. |
 | `entrega2/` | Segunda entrega: reparto uniforme y UCB1, búsqueda local y recocido simulado, eliminación sucesiva y variante de temperatura. Ver la sección siguiente y `entrega2/README.md`. |
 
 ## Segunda entrega: comandos de control
+
+[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Keyla-Cartagena/ADA-2026-2-GP01_Andres_y_Keyla/blob/main/entrega2/sustentacion_colab.ipynb)
+
+**Para la sustentación:** el botón abre `entrega2/sustentacion_colab.ipynb` en Colab. El cuaderno clona el repositorio y ejecuta en orden todas las pruebas, casos de control, comparaciones y mediciones de tiempo de la segunda entrega, con sus gráficas, y al final comprueba los valores de control de la guía. Basta con *Entorno de ejecución ▸ Ejecutar todas*: no necesita GPU y tarda unos 2 minutos.
 
 El código de la segunda entrega está en [`entrega2/`](entrega2/) y no modifica el de la primera. Estos comandos no necesitan GPU: basta Python 3.10 o superior, con solo la biblioteca estándar, y se ejecutan desde la raíz del repositorio. Leen las respuestas reales de `Qwen/Qwen3-1.7B` guardadas en `resultados/cache_oraculo.json.gz`. Hay dos excepciones, y las dos están marcadas en la salida: el contraejemplo construido (A1, B1), con valores escritos a mano, y el puntaje fijo **solo para contar** del control de conteo de la eliminación sucesiva. Con la misma semilla, todo lo que imprimen, salvo los tiempos, es idéntico en cualquier equipo. Cada script guarda su resultado y su traza en `entrega2/evidencias/`. El detalle de cada pieza está en [`entrega2/README.md`](entrega2/README.md).
 
@@ -76,6 +81,7 @@ El código de la segunda entrega está en [`entrega2/`](entrega2/) y no modifica
 | Búsqueda local y recocido (Keyla) | `python entrega2/pruebas/prueba_metaheuristica.py` | `14 de 14 comprobaciones correctas` (incluye que la E1, re-ejecutada sin modificar, reproduce sus 140 configuraciones y el 18 %) |
 | Contraejemplo construido (Keyla) | `python entrega2/metaheuristica/contraejemplo_construido.py --semilla 1` | La búsqueda local de la E1 se queda en (A1, B1) con 1. El recocido rechaza (A2, B1), acepta el paso malo a (A1, B2) = 0 con P = 0.35 y llega a (A2, B2) = 2. Con semillas 0 a 99 llega a 2 en 82 de 100 |
 | Caso real del contraejemplo (Keyla) | `python entrega2/metaheuristica/contraejemplo.py` | La búsqueda local termina en (1, 2, 0, 3, 1) con 15 % y el recocido llega a (1, 2, 3, 5, 1) con 18 %. Desde (1, 4, 0, 5, 0), con 35 vecinos reales y ninguno mejor, el recocido llega al 18 % en 4 de 100 semillas |
+| Tiempo del recocido contra T(n) (Keyla) | `python entrega2/metaheuristica/medir_tiempos_recocido.py` | Series P (6 tamaños) y n (5 tamaños); razones medido / predicho entre 0.94 y 1.07 |
 | Recocido con traza (Keyla) | `python entrega2/metaheuristica/control_recocido.py --inicial 1,4,0,5,0 --semilla 44` | Recocido: (1, 2, 3, 5, 1) con 18 %, 21 configuraciones (2 100 consultas). Búsqueda local: se queda en (1, 4, 0, 5, 0) con 16 % |
 | Eliminación sucesiva (Andrés) | `python entrega2/pruebas/prueba_eliminacion_guia.py` | `13 de 13 comprobaciones correctas` |
 | Eliminación sucesiva, regla de la guía (Andrés) | `python entrega2/control_eliminacion_guia.py --temperaturas 0.0 --semilla 1` | `CONTROL: consultas totales 280376 · … · COINCIDE`, 15 rondas, con traza por ronda |

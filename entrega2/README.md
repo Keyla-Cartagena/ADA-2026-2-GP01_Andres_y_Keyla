@@ -2,6 +2,8 @@
 
 Análisis y Diseño de Algoritmos · 2026-B · Universidad de Caldas · Proyecto Oráculo, ADAG1
 
+[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Keyla-Cartagena/ADA-2026-2-GP01_Andres_y_Keyla/blob/main/entrega2/sustentacion_colab.ipynb) Cuaderno de sustentación: ejecuta todas las pruebas, controles y mediciones de esta carpeta, con sus gráficas, sin GPU.
+
 Esta carpeta contiene dos piezas de la segunda entrega: los bandidos y la metaheurística. El **reparto uniforme** del presupuesto es la línea base; **UCB1** y la **eliminación sucesiva** son las variantes. Los tres se comparan con los mismos presupuestos B y 100 repeticiones, sobre las **respuestas reales del modelo** `Qwen/Qwen3-1.7B` guardadas en la caché. La metaheurística es un recocido simulado sobre la búsqueda local de la primera entrega. El código de la primera entrega no se modifica.
 
 Para ejecutar los scripts no hace falta GPU: basta Python 3.10 o superior, con solo la biblioteca estándar. Las gráficas necesitan `matplotlib` (`pip install matplotlib`); sin él, los scripts guardan las tablas y omiten la gráfica. Para ampliar la caché con más configuraciones sí hace falta GPU: ver `colab_ampliar_cache.ipynb`.
@@ -288,6 +290,7 @@ Los datos propios tienen 40 instancias de búsqueda y 25 de validación, no 100 
 | `experimento_comparacion.py` | Uniforme, UCB1 y eliminación sucesiva (dos radios), 100 repeticiones por B. |
 | `experimento_eliminacion.py` | Barrido de la escala del radio de la eliminación sucesiva, hasta B = 150 000. |
 | `medir_tiempos.py` | Tiempo del algoritmo contra el modelo de costo, 6 tamaños por serie. |
+| `sustentacion_colab.ipynb` | Cuaderno de Colab para la sustentación: todas las pruebas, controles y mediciones con sus gráficas (sin GPU). |
 | `colab_ampliar_cache.ipynb` | Cuaderno de Colab (GPU T4) para generar más configuraciones reales. |
 | `pruebas/prueba_bandidos.py` | Pruebas de corrección de los bandidos (22 comprobaciones). |
 | `metaheuristica/` | Recocido simulado, búsqueda local restringida, carga de la búsqueda de la E1, contraejemplo construido (`tabla_construida.py`, `contraejemplo_construido.py`) y caso real (`contraejemplo.py`). |
