@@ -189,6 +189,31 @@ def oraculo_reales_ganador_con_precision_real():
             and all(abs(o.precision_real(i) - cache.precision(i)) < 1e-12 for i in range(o.N)))
 
 
+@prueba
+def desempate_azar_mismo_conteo_y_reproducible():
+    o = OraculoReales()
+    a = eliminacion_por_mitades(o, 5, desempate="azar")
+    b = eliminacion_por_mitades(o, 5, desempate="azar")
+    por_defecto = eliminacion_por_mitades(o, 5)
+    return (a.consultas == 992 and a.elegido == b.elegido and [f["sobreviven"] for f in a.rondas] == [f["sobreviven"] for f in por_defecto.rondas]
+            and por_defecto.desempate == "indice" and a.desempate == "azar"
+            and consultas_esperadas(32768) == 280376)
+
+
+@prueba
+def desempate_azar_no_favorece_indices_bajos():
+    o = OraculoReales()
+    indice = sum(eliminacion_por_mitades(o, s).elegido == 0 for s in range(200))
+    azar = sum(eliminacion_por_mitades(o, s, desempate="azar").elegido == 0 for s in range(200))
+    return indice >= 20 and azar <= 3
+
+
+@prueba
+def desempate_azar_caso_a_mano_gana_la_mejor():
+    o = OraculoAMano([[0] * 8] * 7 + [[1] * 8])
+    return all(eliminacion_por_mitades(o, s, n_max=8, desempate="azar").elegido == 7 for s in range(20))
+
+
 def main():
     fallos = 0
     for f in PRUEBAS:

@@ -9,7 +9,15 @@ Regla (guía de la segunda entrega y cuaderno Segunda_entrega_Elim_sucesiva.ipyn
      Las n_r instancias se sortean sin reemplazo con la semilla, una sola muestra
      por ronda para todas las configuraciones (así se comparan sobre las mismas).
   3. Se ordenan por aciertos en la ronda y sobrevive la mitad, ⌊|A_r| / 2⌋.
-     En empate gana el menor índice (el mismo desempate fijo del resto de la entrega).
+     Desempate (parámetro ``desempate``):
+       - "indice" (por defecto): en empate gana el menor índice, el mismo desempate
+         fijo del resto de la entrega.
+       - "azar": las configuraciones empatadas en aciertos se ordenan al azar con la
+         semilla. Con precisiones bajas (≈ 8 %) las muestras pequeñas de las primeras
+         rondas dejan a casi todas con 0 aciertos y el desempate por índice acaba
+         decidiendo la ronda: sobre las 150 configuraciones reales la de índice 0
+         gana en ≈ 26 % de las semillas, contra ≈ 0 % con el desempate al azar. El
+         conteo de consultas no cambia.
   4. Se para cuando queda una sola configuración; esa configuración no se vuelve
      a consultar.
 
@@ -68,11 +76,17 @@ class ResultadoMitades:
     rondas: list                       # una fila (dict) por ronda
     segundos: float
     detalle: list = field(default=None, repr=False)   # (ronda, configuración, aciertos, consultas reales)
+    desempate: str = "indice"
 
 
 def eliminacion_por_mitades(oraculo, semilla, N=None, n0=N0, n_max=N_MAX, factor=FACTOR,
-                            guardar_detalle=False):
-    """Ejecuta la regla de la guía sobre las configuraciones 0, ..., N − 1 del oráculo."""
+                            guardar_detalle=False, desempate="indice"):
+    """Ejecuta la regla de la guía sobre las configuraciones 0, ..., N − 1 del oráculo.
+
+    ``desempate``: "indice" (menor índice, por defecto) o "azar" (al azar con la semilla).
+    """
+    if desempate not in ("indice", "azar"):
+        raise ValueError("desempate debe ser 'indice' o 'azar'")
     N = oraculo.N if N is None else N
     if n_max > oraculo.n_instancias:
         raise ValueError(f"n_max = {n_max} pasa de las {oraculo.n_instancias} instancias de búsqueda")
@@ -104,7 +118,9 @@ def eliminacion_por_mitades(oraculo, semilla, N=None, n0=N0, n_max=N_MAX, factor
             k = len(activos) // 2
             sobrevive = set()
             corte = None
-            for a in range(n, -1, -1):              # de más a menos aciertos; dentro, menor índice
+            for a in range(n, -1, -1):              # de más a menos aciertos; dentro, el desempate
+                if desempate == "azar":
+                    rng.shuffle(cubetas[a])
                 for i in cubetas[a]:
                     if len(sobrevive) == k:
                         break
@@ -127,4 +143,4 @@ def eliminacion_por_mitades(oraculo, semilla, N=None, n0=N0, n_max=N_MAX, factor
     elegido = activos[0] if activos else None
     return ResultadoMitades(N=N, semilla=semilla, elegido=elegido, consultas=total,
                             consultas_reales=reales, consultas_solo_para_contar=total - reales,
-                            rondas=rondas, segundos=reloj.segundos, detalle=detalle)
+                            rondas=rondas, segundos=reloj.segundos, detalle=detalle, desempate=desempate)
