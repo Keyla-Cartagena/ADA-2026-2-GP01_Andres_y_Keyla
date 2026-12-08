@@ -284,8 +284,9 @@ Los datos propios tienen 40 instancias de búsqueda y 25 de validación, no 100 
 | `bandidos/eliminacion_mitades.py` | Eliminación sucesiva con la regla de la guía (n0 = 1, n_r = min(2^r, 100), sobrevive la mitad) y su calendario de consultas. |
 | `bandidos/oraculo_conteo.py` | Espacio completo, con 1 o 3 temperaturas: respuestas reales donde existen y puntaje fijo solo para contar en el resto. |
 | `control_eliminacion_guia.py` | Control de 280 376 y 841 428 consultas, con traza por ronda. |
+| `entrega_eliminacion_sucesiva.ipynb` | Cuaderno que corre la regla de la guía sobre las 150 configuraciones con respuestas reales (992 consultas, sin GPU), muestra la elegida con su precisión real y escribe el `entrega.json` de esta variante. Usa `OraculoReales` de `bandidos/oraculo_conteo.py`. |
 | `medir_tiempos_eliminacion_guia.py` | Tiempo de la regla de la guía contra T(N), 7 tamaños. |
-| `pruebas/prueba_eliminacion_guia.py` | Pruebas de la regla de la guía y de la variante de temperatura (13 comprobaciones). |
+| `pruebas/prueba_eliminacion_guia.py` | Pruebas de la regla de la guía, de la variante de temperatura y del oráculo de respuestas reales (15 comprobaciones). |
 | `control.py` | Script de control por línea de comandos. |
 | `experimento_comparacion.py` | Uniforme, UCB1 y eliminación sucesiva (dos radios), 100 repeticiones por B. |
 | `experimento_eliminacion.py` | Barrido de la escala del radio de la eliminación sucesiva, hasta B = 150 000. |

@@ -19,7 +19,7 @@ sys.path.insert(0, str(AQUI.parent))
 
 from bandidos.eliminacion_mitades import calendario, consultas_esperadas, eliminacion_por_mitades  # noqa: E402
 from bandidos.espacio import RANURAS  # noqa: E402
-from bandidos.oraculo_conteo import PUNTAJE_SOLO_PARA_CONTAR, OraculoConteo  # noqa: E402
+from bandidos.oraculo_conteo import PUNTAJE_SOLO_PARA_CONTAR, OraculoConteo, OraculoReales  # noqa: E402
 from bandidos.oraculos import OraculoCache  # noqa: E402
 
 
@@ -166,6 +166,27 @@ def caso_a_mano_eliminada_por_ruido():
             cayo_en_ronda_0 += 1
             assert res.elegido != 3
     assert 3 in ganadores and len(ganadores) > 1 and cayo_en_ronda_0 > 0
+
+
+@prueba
+def oraculo_reales_150_todas_reales():
+    o = OraculoReales()
+    res = eliminacion_por_mitades(o, 1)
+    esperado = consultas_esperadas(o.N)
+    return (o.N == 150 and esperado == 992 and res.consultas == 992 and res.consultas_reales == 992
+            and res.consultas_solo_para_contar == 0 and len(res.rondas) == 7
+            and all(o.config(k)["temperatura"] == 0.0 for k in range(o.N)))
+
+
+@prueba
+def oraculo_reales_ganador_con_precision_real():
+    o = OraculoReales()
+    cache = OraculoCache()
+    res = eliminacion_por_mitades(o, 2)
+    k = res.elegido
+    return (cache.K == o.N and abs(o.precision_real(k) - cache.precision(k)) < 1e-12
+            and o.config(k) == cache.config(k)
+            and all(abs(o.precision_real(i) - cache.precision(i)) < 1e-12 for i in range(o.N)))
 
 
 def main():

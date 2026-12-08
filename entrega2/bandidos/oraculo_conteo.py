@@ -96,3 +96,39 @@ class OraculoConteo:
         if fila is None or any(v is None for v in fila):
             return None
         return sum(fila) / len(fila)
+
+
+class OraculoReales:
+    """Solo las configuraciones con las 100 respuestas reales (150 con la caché del curso).
+
+    A diferencia de ``OraculoConteo``, aquí NINGUNA consulta usa el puntaje fijo:
+    todas son respuestas reales de ``Qwen/Qwen3-1.7B`` y todas tienen temperatura 0.0.
+    La eliminación sucesiva por mitades corre sobre estas N = 150 configuraciones con
+    la misma regla de la guía (n0 = 1, n_r = min(2^r, 100), sobrevive la mitad), y su
+    ganador sí es un resultado: se compara con la precisión real sobre las 100
+    instancias. El índice k va de 0 a N − 1 en el orden del espacio completo, así que
+    el desempate (menor índice) es el mismo.
+
+    Interfaz igual a la de ``OraculoConteo`` para ``eliminacion_por_mitades``:
+    ``N``, ``n_instancias``, ``ids``, ``reales``, ``consulta``, ``config``.
+    """
+
+    def __init__(self, base=None):
+        base = base or OraculoConteo((0.0,))
+        self.base = base
+        self.indices = list(base.completas)          # índice k -> índice en el espacio de 32 768
+        self.N = len(self.indices)
+        self.ids = base.ids
+        self.n_instancias = base.n_instancias
+        self.rutas_cache = base.rutas_cache
+        self.reales = {k: base.reales[i] for k, i in enumerate(self.indices)}
+
+    def consulta(self, k, j):
+        return self.reales[k][j], True
+
+    def config(self, k):
+        return self.base.config(self.indices[k])
+
+    def precision_real(self, k):
+        fila = self.reales[k]
+        return sum(fila) / len(fila)
